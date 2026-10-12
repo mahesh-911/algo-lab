@@ -1,4 +1,5 @@
 import { GENERATORS, randomSeed } from '../core/generators';
+import { CUSTOM_ID } from '../persist/labState';
 import { SPEEDS, type Player } from '../viz/usePlayer';
 
 interface Props {
@@ -10,7 +11,6 @@ interface Props {
   customN: number | null;
 }
 
-export const CUSTOM_ID = 'custom';
 
 export const MAX_VIZ_N = 20_000;
 

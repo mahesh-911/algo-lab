@@ -1,62 +1,84 @@
-import { accumulate, emptyMetrics, type Metrics } from './Metrics';
+import { emptyMetrics, type Metrics } from './Metrics';
 import type { Step } from './Step';
+import type { StepTape } from './StepTape';
 
+/** Apply one object-form step to an array (used by tests and the reference replay). */
 export function applyStep<T>(arr: T[], s: Step<T>): void {
   if (s.type === 'swap') { const t = arr[s.i]; arr[s.i] = arr[s.j]; arr[s.j] = t; }
   else if (s.type === 'write') arr[s.i] = s.value;
 }
 
-export interface Frame<T> {
-  cursor: number;           // number of steps applied
-  values: readonly T[];     // array state after `cursor` steps (do not mutate)
-  metrics: Metrics;         // cumulative metrics up to cursor
-  last: Step<T> | undefined;
+export interface Frame {
+  cursor: number;              // number of steps applied
+  values: ArrayLike<number>;   // array state after `cursor` steps (do not mutate)
+  metrics: Metrics;            // cumulative metrics up to cursor
+  last: Step<number> | undefined;
 }
 
-interface Snapshot<T> { cursor: number; values: T[]; metrics: Metrics }
+const METRIC_KEYS = ['steps', 'comparisons', 'swaps', 'writes', 'auxCurrent', 'auxPeak'] as const;
+const M = METRIC_KEYS.length;
 
 /**
- * Random access into a step stream: state at step K = nearest checkpoint + replay.
- * Checkpoint spacing adapts so total snapshot memory stays within `budget` elements.
+ * Checkpoints in flat typed arrays: checkpoint c covers step c*interval, its array state is
+ * values[c*n .. (c+1)*n) and its metrics are metrics[c*M .. (c+1)*M).
+ * Built in the worker and transferred, so the UI thread never replays the whole run.
  */
-export class Timeline<T> {
-  readonly length: number;
-  private readonly steps: Step<T>[];
-  private readonly interval: number;
-  private readonly checkpoints: Snapshot<T>[] = [];
-  private cache: Snapshot<T> | null = null;
+export interface Checkpoints { n: number; interval: number; count: number; values: Float64Array; metrics: Float64Array }
 
-  constructor(initial: readonly T[], steps: Step<T>[], budget = 4_000_000) {
-    this.steps = steps;
-    this.length = steps.length;
-    const n = Math.max(1, initial.length);
-    this.interval = Math.max(64, Math.ceil((steps.length * n) / budget));
-
-    const values = initial.slice();
-    const metrics = emptyMetrics();
-    for (let k = 0; k < steps.length; k++) {
-      if (k % this.interval === 0) this.checkpoints.push({ cursor: k, values: values.slice(), metrics: { ...metrics } });
-      applyStep(values, steps[k]);
-      accumulate(metrics, steps[k]);
+export function buildCheckpoints(initial: ArrayLike<number>, tape: StepTape, budget = 4_000_000): Checkpoints {
+  const n = initial.length;
+  const interval = Math.max(64, Math.ceil((tape.length * Math.max(1, n)) / budget));
+  const count = Math.floor(tape.length / interval) + 1;
+  const out: Checkpoints = { n, interval, count, values: new Float64Array(count * n), metrics: new Float64Array(count * M) };
+  const values = Float64Array.from(initial);
+  const m = emptyMetrics();
+  for (let k = 0; k <= tape.length; k++) {
+    if (k % interval === 0) {
+      const c = k / interval;
+      out.values.set(values, c * n);
+      METRIC_KEYS.forEach((key, i) => { out.metrics[c * M + i] = m[key]; });
     }
-    if (this.checkpoints.length === 0) this.checkpoints.push({ cursor: 0, values, metrics });
+    if (k < tape.length) { tape.apply(values, k); tape.accumulate(m, k); }
+  }
+  return out;
+}
+
+interface Snapshot { cursor: number; values: Float64Array; metrics: Metrics }
+
+/** Random access into a step tape: state at step K = nearest checkpoint + short replay. */
+export class Timeline {
+  readonly length: number;
+  private cache: Snapshot | null = null;
+
+  constructor(private readonly tape: StepTape, private readonly cp: Checkpoints) {
+    this.length = tape.length;
   }
 
-  frameAt(target: number): Frame<T> {
+  /** Convenience for tests and small runs: build checkpoints on the current thread. */
+  static build(initial: ArrayLike<number>, tape: StepTape, budget?: number): Timeline {
+    return new Timeline(tape, buildCheckpoints(initial, tape, budget));
+  }
+
+  private restore(c: number): Snapshot {
+    const { n, interval, values, metrics } = this.cp;
+    const m = emptyMetrics();
+    METRIC_KEYS.forEach((key, i) => { m[key] = metrics[c * M + i]; });
+    return { cursor: c * interval, values: values.slice(c * n, (c + 1) * n), metrics: m };
+  }
+
+  frameAt(target: number): Frame {
     const cursor = Math.max(0, Math.min(this.length, Math.floor(target)));
     let snap = this.cache;
-    // Reuse the cached state if we're moving forward a short distance; otherwise restore a checkpoint.
-    if (!snap || cursor < snap.cursor || cursor - snap.cursor > this.interval) {
-      const c = Math.min(Math.floor(cursor / this.interval), this.checkpoints.length - 1);
-      const cp = this.checkpoints[c];
-      snap = { cursor: cp.cursor, values: cp.values.slice(), metrics: { ...cp.metrics } };
+    // Reuse the cached state if moving forward a short distance; otherwise restore a checkpoint.
+    if (!snap || cursor < snap.cursor || cursor - snap.cursor > this.cp.interval) {
+      snap = this.restore(Math.min(Math.floor(cursor / this.cp.interval), this.cp.count - 1));
     }
     for (let k = snap.cursor; k < cursor; k++) {
-      applyStep(snap.values, this.steps[k]);
-      accumulate(snap.metrics, this.steps[k]);
+      this.tape.apply(snap.values, k);
+      this.tape.accumulate(snap.metrics, k);
     }
     snap.cursor = cursor;
     this.cache = snap;
-    return { cursor, values: snap.values, metrics: { ...snap.metrics }, last: cursor > 0 ? this.steps[cursor - 1] : undefined };
+    return { cursor, values: snap.values, metrics: { ...snap.metrics }, last: cursor > 0 ? this.tape.get(cursor - 1) : undefined };
   }
 }

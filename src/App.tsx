@@ -1,53 +1,86 @@
-import { useMemo, useState } from 'react';
-import { generateInput } from './core/generators';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getSort } from './core/registry';
-import { numberOptions, timeSort, traceSort } from './core/Runner';
-import { Timeline } from './core/Timeline';
+import { CUSTOM_ID, type CustomInput, type LabState, type Settings, type Tab } from './persist/labState';
+import { clearAll, flushPending, save, saveSoon } from './persist/store';
 import { BenchPanel } from './ui/BenchPanel';
-import { Controls, CUSTOM_ID } from './ui/Controls';
+import { Controls } from './ui/Controls';
 import { CustomInputPanel } from './ui/CustomInputPanel';
 import { Inspector } from './ui/Inspector';
 import { Layout } from './ui/Layout';
 import { Sidebar } from './ui/Sidebar';
 import { ArrayView } from './viz/ArrayView';
+import type { TraceSource } from './viz/traceJob';
 import { usePlayer } from './viz/usePlayer';
+import { useTrace } from './viz/useTrace';
 
-type Run =
-  | { ok: true; timeline: Timeline<number>; wallMs: number; sorted: boolean }
-  | { ok: false; error: string };
-type Tab = 'visualize' | 'input' | 'benchmark';
+const EMPTY = new Float64Array(0);
 
-export default function App() {
-  const [algorithmId, setAlgorithmId] = useState('quick');
-  const [generatorId, setGeneratorId] = useState('random');
-  const [n, setN] = useState(40);
-  const [seed, setSeed] = useState(42);
-  const [custom, setCustom] = useState<number[] | null>(null);
-  const [tab, setTab] = useState<Tab>('visualize');
+/** True only after `flag` has stayed true for `ms` (avoids flashing "Preparing…" on fast runs). */
+function useDelayed(flag: boolean, ms: number): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!flag) { setShown(false); return; }
+    const t = setTimeout(() => setShown(true), ms);
+    return () => clearTimeout(t);
+  }, [flag, ms]);
+  return shown;
+}
+
+export default function App({ initial }: { initial: LabState }) {
+  const [algorithmId, setAlgorithmId] = useState(initial.settings.algorithmId);
+  const [generatorId, setGeneratorId] = useState(initial.settings.generatorId);
+  const [n, setN] = useState(initial.settings.n);
+  const [seed, setSeed] = useState(initial.settings.seed);
+  const [tab, setTab] = useState<Tab>(initial.settings.tab);
+  const [custom, setCustom] = useState<CustomInput | null>(initial.custom);
 
   const algo = getSort(algorithmId);
   const usingCustom = generatorId === CUSTOM_ID && custom !== null;
 
-  const input = useMemo(
-    () => (usingCustom ? custom : generateInput(generatorId, n, seed)),
+  const source: TraceSource = useMemo(
+    () => (usingCustom
+      ? { kind: 'custom', values: custom.values, version: custom.version }
+      : { kind: 'generated', generatorId: generatorId === CUSTOM_ID ? 'random' : generatorId, n, seed }),
     [usingCustom, custom, generatorId, n, seed],
   );
+  const runKey = `${algorithmId}|${source.kind === 'custom' ? `custom:${source.version}` : `${source.generatorId}:${source.n}:${source.seed}`}`;
+  const trace = useTrace(algorithmId, source);
+  const ready = trace.status === 'ready';
 
-  const run: Run = useMemo(() => {
-    try {
-      const trace = traceSort(algo, input, numberOptions);
-      const wallMs = timeSort(algo, input, numberOptions).timeMs;
-      return { ok: true, timeline: new Timeline(trace.initial, trace.steps), wallMs, sorted: trace.sorted };
-    } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
-    }
-  }, [algo, input]);
+  // Resume the saved playback position once, for the first run that matches it.
+  const resume = useRef(initial.playback);
+  const startAt = () => {
+    const r = resume.current;
+    if (!ready || !r) return 0;
+    resume.current = null;
+    return r.runKey === runKey ? r.cursor : 0;
+  };
 
-  const player = usePlayer(run.ok ? run.timeline.length : 0, run);
-  const frame = run.ok ? run.timeline.frameAt(player.cursor) : null;
-  const done = run.ok && player.cursor >= run.timeline.length;
+  const player = usePlayer(ready ? trace.timeline.length : 0, trace, initial.settings.speed, startAt);
+  const frame = ready ? trace.timeline.frameAt(player.cursor) : null;
+  const done = ready && player.cursor >= trace.timeline.length;
+  const showPreparing = useDelayed(trace.status === 'loading', 200);
 
-  const useCustom = (values: number[]) => { setCustom(values); setGeneratorId(CUSTOM_ID); setTab('visualize'); };
+  // ---- persistence ----
+  const settings: Settings = { algorithmId, generatorId, n, seed, speed: player.speed, tab };
+  const settingsJson = JSON.stringify(settings);
+  useEffect(() => { saveSoon('settings', settings, 300); }, [settingsJson]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ready) saveSoon('playback', { runKey, cursor: player.cursor }, 1000); }, [ready, runKey, player.cursor]);
+
+  const useCustom = (values: number[]) => {
+    const c: CustomInput = { version: Date.now(), values: Float64Array.from(values) };
+    setCustom(c);
+    void save('custom', c);
+    setGeneratorId(CUSTOM_ID);
+    setTab('visualize');
+  };
+
+  const resetLab = async () => {
+    if (!window.confirm('Clear your saved custom input, settings and benchmark results?')) return;
+    flushPending();
+    await clearAll();
+    window.location.reload();
+  };
 
   const tabButton = (id: Tab, label: string) => (
     <button role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{label}</button>
@@ -60,28 +93,41 @@ export default function App() {
         {tabButton('input', 'Custom input')}
         {tabButton('benchmark', 'Benchmark')}
       </div>
-      {/* Panels stay mounted so pasted text and benchmark results survive tab switches. */}
+      {/* Panels stay mounted so pasted text and benchmark runs survive tab switches. */}
       <div className="panel" hidden={tab !== 'visualize'}>
-        {run.ok && frame
-          ? <ArrayView frame={{ values: frame.values, last: frame.last, done }} />
-          : <p className="error">{run.ok ? '' : run.error}</p>}
+        {trace.status === 'error'
+          ? <p className="error">{trace.error}</p>
+          : <>
+              <ArrayView frame={{ values: frame?.values ?? EMPTY, last: frame?.last, done }} />
+              {showPreparing && <p className="note overlay">Preparing run…</p>}
+            </>}
       </div>
-      <div className="panel" hidden={tab !== 'input'}><CustomInputPanel current={custom} onUse={useCustom} /></div>
-      <div className="panel" hidden={tab !== 'benchmark'}><BenchPanel seed={seed} custom={custom} /></div>
+      <div className="panel" hidden={tab !== 'input'}>
+        <CustomInputPanel current={custom ? custom.values.length : null} onUse={useCustom} />
+      </div>
+      <div className="panel" hidden={tab !== 'benchmark'}>
+        <BenchPanel seed={seed} custom={custom} initial={initial.bench} />
+      </div>
     </div>
   );
 
   return (
     <Layout
+      headerActions={
+        <span className="header-actions">
+          <span className="note">{initial.persistent ? 'Your work is saved in this browser' : 'Not saved: browser storage is off'}</span>
+          {initial.persistent && <button onClick={() => void resetLab()}>Clear saved data</button>}
+        </span>
+      }
       sidebar={<Sidebar algorithmId={algorithmId} onSelect={setAlgorithmId} />}
       main={main}
       inspector={
-        <Inspector algo={algo} n={input.length} seed={usingCustom ? null : seed} cursor={player.cursor} total={player.total}
-          metrics={frame?.metrics ?? null} last={frame?.last}
-          wallMs={run.ok ? run.wallMs : null} sorted={run.ok && done ? run.sorted : null} />
+        <Inspector algo={algo} n={usingCustom ? custom.values.length : n} seed={usingCustom ? null : seed}
+          cursor={player.cursor} total={player.total} metrics={frame?.metrics ?? null} last={frame?.last}
+          wallMs={ready ? trace.wallMs : null} sorted={ready && done ? trace.sorted : null} />
       }
       controls={
-        <Controls player={player} disabled={!run.ok || tab !== 'visualize'} customN={custom?.length ?? null}
+        <Controls player={player} disabled={!ready || tab !== 'visualize'} customN={custom?.values.length ?? null}
           generatorId={generatorId} setGeneratorId={setGeneratorId} n={n} setN={setN} seed={seed} setSeed={setSeed} />
       }
     />

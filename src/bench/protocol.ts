@@ -3,10 +3,12 @@ export interface BenchRequest {
   ns: number[];
   generatorIds: string[];
   /** A user-supplied array to benchmark instead of generated inputs. */
-  custom?: number[];
+  custom?: Float64Array;
   algorithmIds: string[];
   seed: number;
   repeats: number;
+  /** Number of (input × algorithm) cells already finished; used to resume an interrupted run. */
+  skip?: number;
 }
 
 export interface BenchRow {

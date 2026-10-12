@@ -6,7 +6,7 @@ Implement, run, step through, inspect and benchmark algorithms. MVP: sorting.
 
     npm install
     npm run dev        # http://localhost:5173
-    npm test           # 70 correctness tests
+    npm test           # 92 correctness tests
     npm run build      # typecheck + production build
 
 Stack: Vite, React 18, TypeScript (strict), Canvas 2D, Web Worker, Vitest, fast-check. Nothing else.
@@ -18,23 +18,34 @@ Open the **Custom input** tab and paste numbers in any common format: `5 3 8 1`,
 work. For big arrays use **Load from file…** (.txt/.csv/.json, up to 5,000,000 numbers).
 Then pick "Custom" in the Input dropdown to visualize it, or "My custom input" in the Benchmark tab.
 
+## Saved state
+
+Your custom input, settings, playback position and benchmark results are saved in the
+browser (IndexedDB) as you work, so a reload, a dev-server restart or a sleeping laptop loses
+nothing. A benchmark interrupted by a reload can be resumed. "Clear saved data" in the header
+wipes it. Data is per browser: Chrome and Edge each keep their own copy.
+
 ## How it fits together
 
     algorithm(ctx) ──emits──▶ Step stream ──▶ Runner mode
-                                              ├─ trace: buffer steps (≤3M) → Timeline → renderer
-                                              ├─ count: stream into Metrics, store nothing
+                                              ├─ trace: packed StepTape (≤3M steps) + checkpoints,
+                                              │         built in viz/trace.worker → Timeline → renderer
+                                              ├─ count: stream into Metrics, store nothing (benchmarks)
                                               └─ time:  no instrumentation (createRawCtx)
 
 - **Algorithms** (`src/algorithms/sorting/*`) are pure functions `<T>(ctx: SortCtx<T>) => void`.
   They touch data only through `ctx.compare / compareTo / compareValues / swap / set / get / key`,
   so every operation is recorded and metrics can't drift from what actually happened.
 - **Metrics** (`core/Metrics.ts`) are computed only from the step stream.
+- **StepTape** (`core/StepTape.ts`) stores steps in typed arrays (~17 bytes/step) so a trace can be
+  transferred from the worker without copying.
 - **Timeline** (`core/Timeline.ts`) gives O(interval) random access to any step via adaptive
-  checkpoints (≈4M elements of snapshot memory max). Powers Back, scrubbing, and replay.
+  checkpoints (≈4M elements max), built in the worker. Powers Back, scrubbing, and resume.
 - **Renderer** (`viz/Renderer.ts`) is an interface. `ArrayRenderer` downsamples to one column
   per pixel when N > width.
 - **Benchmarks** run in `bench/worker.ts`: one streaming count run + R untraced timing runs
-  (median). Quadratic sorts are skipped above `maxBenchN` (10k).
+  (median). Quadratic sorts are skipped above `maxBenchN` (10k), and any cell that exceeds
+  300M steps is stopped and labelled (this caught middle-pivot quick sort's O(n²) case).
 - **Determinism**: every input comes from `generateInput(generatorId, n, seed)` (mulberry32).
 
 ## Adding a sorting algorithm
@@ -53,7 +64,7 @@ Then pick "Custom" in the Input dropdown to visualize it, or "My custom input" i
 
 ## Known limits (by design, for now)
 
-- Visualization traces on the main thread, capped at 3M steps. Bubble sort hits that around N≈2,500.
+- Visualization is capped at 3M steps. Bubble sort on reversed input hits that around N≈1,700.
 - "Time" for tiny N is dominated by JIT warm-up; trust the benchmark medians, not single runs.
 - Aux space counts declared buffers only, not the recursion stack.
 - Counting sort refuses key ranges over 10M; counting/radix need integer keys.

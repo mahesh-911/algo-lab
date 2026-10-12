@@ -72,3 +72,9 @@ th:nth-child(2), th:nth-child(3), td:nth-child(2), td:nth-child(3) { text-align:
 .file-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .file-btn input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 code { background: var(--panel); padding: 0 3px; border-radius: 3px; }
+
+.area-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.header-actions { display: flex; align-items: center; gap: 10px; font-weight: normal; }
+.header-actions .note { margin: 0; }
+.panel { position: relative; }
+.overlay { position: absolute; top: 8px; left: 8px; margin: 0; }

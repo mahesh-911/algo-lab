@@ -2,14 +2,22 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export const SPEEDS = [1, 5, 20, 60, 250, 1_000, 10_000, 100_000, 1_000_000];
 
-/** Playback over a step timeline. `resetKey` changes => rewind to start. */
-export function usePlayer(total: number, resetKey: unknown) {
+/**
+ * Playback over a step timeline. When `resetKey` changes, playback stops and the
+ * cursor moves to `startAt()` (0 normally; a saved position when resuming after a reload).
+ */
+export function usePlayer(total: number, resetKey: unknown, initialSpeed = 60, startAt: () => number = () => 0) {
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(60); // steps per second
+  const [speed, setSpeed] = useState(initialSpeed); // steps per second
   const carry = useRef(0);
 
-  useEffect(() => { setCursor(0); setPlaying(false); carry.current = 0; }, [resetKey]);
+  useEffect(() => {
+    setCursor(Math.max(0, Math.min(total, startAt())));
+    setPlaying(false);
+    carry.current = 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a new run
+  }, [resetKey]);
   useEffect(() => { if (playing && cursor >= total) setPlaying(false); }, [playing, cursor, total]);
 
   useEffect(() => {

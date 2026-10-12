@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { listSorts, getSort } from '../src/core/registry';
 import { GENERATORS, generateInput } from '../src/core/generators';
-import { countSort, numberOptions, StepLimitError, timeSort, traceSort, type RunOptions } from '../src/core/Runner';
+import { countSort, numberOptions, StepLimitError, timeSort, traceSort, traceToTape, type RunOptions } from '../src/core/Runner';
+import { StepTape } from '../src/core/StepTape';
 import { applyStep, Timeline } from '../src/core/Timeline';
 
 const ALGOS = listSorts();
@@ -48,15 +49,28 @@ describe.each(ALGOS.map((a) => [a.name, a] as const))('%s', (_name, algo) => {
   it('timeline random access matches sequential replay', () => {
     const input = generateInput('random', 60, 5);
     const t = traceSort(algo, input, numberOptions);
-    const tl = new Timeline(t.initial, t.steps, 500); // tiny budget forces many checkpoints
+    const tl = Timeline.build(t.initial, new StepTape(traceToTape(algo, input).tape), 500); // tiny budget forces many checkpoints
     const seq = input.slice();
     const states: number[][] = [seq.slice()];
     for (const s of t.steps) { applyStep(seq, s); states.push(seq.slice()); }
     for (const k of [t.steps.length, 0, Math.floor(t.steps.length / 2), 1, t.steps.length - 1]) {
       if (k < 0) continue;
-      expect(tl.frameAt(k).values, `cursor ${k}`).toEqual(states[k]);
+      expect(Array.from(tl.frameAt(k).values), `cursor ${k}`).toEqual(states[k]);
     }
     expect(tl.frameAt(t.steps.length).metrics).toEqual(t.metrics);
+  });
+
+  it('packed tape decodes to exactly the object step stream', () => {
+    for (const g of ['random', 'negatives', 'few-unique']) {
+      const input = generateInput(g, 120, 11);
+      const objects = traceSort(algo, input, numberOptions);
+      const packed = traceToTape(algo, input);
+      const tape = new StepTape(packed.tape);
+      expect(tape.length).toBe(objects.steps.length);
+      for (let k = 0; k < tape.length; k++) expect(tape.get(k)).toEqual(objects.steps[k]);
+      expect(packed.metrics).toEqual(objects.metrics);
+      expect(packed.final).toEqual(objects.final);
+    }
   });
 
   it('frees every aux element it allocates', () => {
@@ -87,6 +101,24 @@ describe('scale and edge cases', () => {
         expect(timeSort(getSort(id), input, numberOptions).final).toEqual(sortedCopy(input));
       }
     }
+  });
+
+  it('quick sort stays n log n on every input pattern, including organ pipe', () => {
+    const n = 20_000;
+    for (const g of GENERATORS) {
+      const { metrics } = countSort(getSort('quick'), generateInput(g.id, n, 3), numberOptions);
+      expect(metrics.comparisons, g.id).toBeLessThan(3 * n * Math.log2(n));
+    }
+  });
+
+  it('middle-pivot quick sort is quadratic on organ pipe (a teaching example)', () => {
+    const c = (n: number) => countSort(getSort('quick-middle'), generateInput('organ-pipe', n, 0), numberOptions).metrics.comparisons;
+    expect(c(4000) / c(2000)).toBeGreaterThan(3.5); // doubling n ~quadruples work
+  });
+
+  it('count mode stops runaway runs at the step budget', () => {
+    expect(() => countSort(getSort('quick-middle'), generateInput('organ-pipe', 20_000, 0), numberOptions, 1_000_000))
+      .toThrow(/stopped after 1,000,000 steps/);
   });
 
   it('bubble sort on sorted input does exactly n-1 comparisons and 0 swaps', () => {

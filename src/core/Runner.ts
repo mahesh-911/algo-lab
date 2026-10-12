@@ -2,6 +2,7 @@ import type { SortAlgorithm } from '../algorithms/types';
 import { accumulate, emptyMetrics, type Metrics } from './Metrics';
 import { createCtx, createRawCtx, type Comparator, type KeyFn } from './SortContext';
 import type { Step } from './Step';
+import { TapeWriter } from './StepTape';
 
 export interface RunOptions<T> { cmp: Comparator<T>; key: KeyFn<T> }
 export const numberOptions: RunOptions<number> = { cmp: (a, b) => a - b, key: (x) => x };
@@ -38,11 +39,24 @@ export function traceSort<T>(algo: SortAlgorithm, input: readonly T[], opts: Run
   return { initial: input.slice(), final: arr, steps, metrics, sorted: isSorted(arr, opts.cmp) };
 }
 
-/** Streaming mode: counts steps, stores none. Memory is O(1) in the step count. */
-export function countSort<T>(algo: SortAlgorithm, input: readonly T[], opts: RunOptions<T>) {
+export class StepBudgetError extends Error {
+  constructor(limit: number) {
+    super(`stopped after ${limit.toLocaleString()} steps (likely a worst-case input)`);
+    this.name = 'StepBudgetError';
+  }
+}
+
+/**
+ * Streaming mode: counts steps, stores none. Memory is O(1) in the step count.
+ * `maxSteps` aborts runaway runs (e.g. a quadratic case at large n) with StepBudgetError.
+ */
+export function countSort<T>(algo: SortAlgorithm, input: readonly T[], opts: RunOptions<T>, maxSteps = Infinity) {
   const arr = input.slice();
   const metrics = emptyMetrics();
-  algo.run(createCtx(arr, opts.cmp, opts.key, (s) => accumulate(metrics, s)));
+  algo.run(createCtx(arr, opts.cmp, opts.key, (s) => {
+    accumulate(metrics, s);
+    if (metrics.steps > maxSteps) throw new StepBudgetError(maxSteps);
+  }));
   return { final: arr, metrics, sorted: isSorted(arr, opts.cmp) };
 }
 
@@ -52,4 +66,20 @@ export function timeSort<T>(algo: SortAlgorithm, input: readonly T[], opts: RunO
   const t0 = performance.now();
   algo.run(createRawCtx(arr, opts.cmp, opts.key));
   return { final: arr, timeMs: performance.now() - t0 };
+}
+
+/**
+ * Buffered mode, packed: same as traceSort but steps go into a typed-array tape
+ * (numbers only). Used by the visualization worker.
+ */
+export function traceToTape(algo: SortAlgorithm, input: ArrayLike<number>, maxSteps = DEFAULT_MAX_STEPS) {
+  const arr = Array.from(input);
+  const writer = new TapeWriter();
+  const metrics = emptyMetrics();
+  algo.run(createCtx(arr, numberOptions.cmp, numberOptions.key, (s) => {
+    if (writer.length >= maxSteps) throw new StepLimitError(maxSteps);
+    writer.push(s);
+    accumulate(metrics, s);
+  }));
+  return { tape: writer.finish(), final: arr, metrics, sorted: isSorted(arr, numberOptions.cmp) };
 }

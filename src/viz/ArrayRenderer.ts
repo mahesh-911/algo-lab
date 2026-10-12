@@ -1,7 +1,7 @@
 import type { Step } from '../core/Step';
 import type { Renderer } from './Renderer';
 
-export interface ArrayFrame { values: readonly number[]; last: Step<number> | undefined; done: boolean }
+export interface ArrayFrame { values: ArrayLike<number>; last: Step<number> | undefined; done: boolean }
 
 export const COLORS = {
   bar: '#8a94a6', done: '#3f9e6a', compare: '#e3a21a', swap: '#d64545', write: '#3b7dd8', pivot: '#8e44c9',
@@ -29,7 +29,7 @@ export const arrayRenderer: Renderer<ArrayFrame> = {
     const n = f.values.length;
     if (n === 0 || w === 0) return;
     let min = Infinity, max = -Infinity;
-    for (const v of f.values) { if (v < min) min = v; if (v > max) max = v; }
+    for (let k = 0; k < n; k++) { const v = f.values[k]; if (v < min) min = v; if (v > max) max = v; }
     const lo = Math.min(0, min), span = Math.max(1, max - lo);
     const top = (v: number) => h - Math.max(1, ((v - lo) / span) * (h - 8));
 

@@ -3,7 +3,7 @@ import { MAX_CUSTOM_N, parseNumbers, type ParseResult } from '../core/parseNumbe
 
 const PREVIEW_CHARS = 200_000; // keep the textarea responsive for huge files
 
-interface Props { current: number[] | null; onUse: (values: number[]) => void }
+interface Props { current: number | null; onUse: (values: number[]) => void }
 
 export function CustomInputPanel({ current, onUse }: Props) {
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -47,7 +47,7 @@ export function CustomInputPanel({ current, onUse }: Props) {
           Load from file…
           <input type="file" accept=".txt,.csv,.json,text/plain" onChange={(e) => { void loadFile(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
-        {current && <span className="note">Current custom input: {current.length.toLocaleString()} numbers</span>}
+        {current !== null && <span className="note">Current custom input: {current.toLocaleString()} numbers (saved)</span>}
       </div>
       {fileNote && <p className="note">{fileNote}</p>}
       {result && !result.ok && <p className="error">{result.error}</p>}
