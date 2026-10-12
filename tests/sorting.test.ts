@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
+import { listSorts, getSort } from '../src/core/registry';
+import { GENERATORS, generateInput } from '../src/core/generators';
+import { countSort, numberOptions, StepLimitError, timeSort, traceSort, type RunOptions } from '../src/core/Runner';
+import { applyStep, Timeline } from '../src/core/Timeline';
+
+const ALGOS = listSorts();
+const SIZES = [0, 1, 2, 3, 7, 64, 500];
+const sortedCopy = (a: number[]) => a.slice().sort((x, y) => x - y);
+
+describe.each(ALGOS.map((a) => [a.name, a] as const))('%s', (_name, algo) => {
+  it('sorts every generator at every size', () => {
+    for (const g of GENERATORS) {
+      for (const n of SIZES) {
+        const input = generateInput(g.id, n, 1234);
+        const { final, sorted } = countSort(algo, input, numberOptions);
+        expect(sorted, `${g.id} n=${n}`).toBe(true);
+        expect(final, `${g.id} n=${n}`).toEqual(sortedCopy(input));
+      }
+    }
+  });
+
+  it('sorts arbitrary integer arrays (property test)', () => {
+    fc.assert(fc.property(fc.array(fc.integer({ min: -1000, max: 1000 }), { maxLength: 200 }), (input) => {
+      expect(countSort(algo, input, numberOptions).final).toEqual(sortedCopy(input));
+    }), { numRuns: 200 });
+  });
+
+  it('does not mutate its input', () => {
+    const input = generateInput('random', 100, 7);
+    const copy = input.slice();
+    countSort(algo, input, numberOptions);
+    timeSort(algo, input, numberOptions);
+    expect(input).toEqual(copy);
+  });
+
+  it('step stream replays to the exact final array', () => {
+    for (const g of GENERATORS) {
+      const input = generateInput(g.id, 80, 99);
+      const t = traceSort(algo, input, numberOptions);
+      const replay = input.slice();
+      for (const s of t.steps) applyStep(replay, s);
+      expect(replay, g.id).toEqual(t.final);
+    }
+  });
+
+  it('timeline random access matches sequential replay', () => {
+    const input = generateInput('random', 60, 5);
+    const t = traceSort(algo, input, numberOptions);
+    const tl = new Timeline(t.initial, t.steps, 500); // tiny budget forces many checkpoints
+    const seq = input.slice();
+    const states: number[][] = [seq.slice()];
+    for (const s of t.steps) { applyStep(seq, s); states.push(seq.slice()); }
+    for (const k of [t.steps.length, 0, Math.floor(t.steps.length / 2), 1, t.steps.length - 1]) {
+      if (k < 0) continue;
+      expect(tl.frameAt(k).values, `cursor ${k}`).toEqual(states[k]);
+    }
+    expect(tl.frameAt(t.steps.length).metrics).toEqual(t.metrics);
+  });
+
+  it('frees every aux element it allocates', () => {
+    const t = traceSort(algo, generateInput('random', 200, 3), numberOptions);
+    expect(t.metrics.auxCurrent).toBe(0);
+  });
+
+  if (algo.stable) {
+    it('is stable', () => {
+      type Item = { key: number; id: number };
+      const opts: RunOptions<Item> = { cmp: (a, b) => a.key - b.key, key: (x) => x.key };
+      fc.assert(fc.property(fc.array(fc.integer({ min: -5, max: 5 }), { maxLength: 150 }), (keys) => {
+        const items = keys.map((key, id) => ({ key, id }));
+        const out = countSort(algo, items, opts).final;
+        for (let i = 1; i < out.length; i++) {
+          if (out[i - 1].key === out[i].key) expect(out[i - 1].id).toBeLessThan(out[i].id);
+        }
+      }), { numRuns: 200 });
+    });
+  }
+});
+
+describe('scale and edge cases', () => {
+  it('n log n sorts survive 50k adversarial-ish inputs without stack overflow', () => {
+    for (const id of ['merge', 'quick', 'heap', 'shell', 'counting', 'radix']) {
+      for (const g of ['sorted', 'reversed', 'all-equal', 'organ-pipe']) {
+        const input = generateInput(g, 50_000, 1);
+        expect(timeSort(getSort(id), input, numberOptions).final).toEqual(sortedCopy(input));
+      }
+    }
+  });
+
+  it('bubble sort on sorted input does exactly n-1 comparisons and 0 swaps', () => {
+    const { metrics } = countSort(getSort('bubble'), generateInput('sorted', 1000, 0), numberOptions);
+    expect(metrics.comparisons).toBe(999);
+    expect(metrics.swaps).toBe(0);
+  });
+
+  it('integer sorts reject non-integer keys with a clear error', () => {
+    expect(() => countSort(getSort('counting'), [1.5, 2, 3], numberOptions)).toThrow(/integer/);
+    expect(() => countSort(getSort('radix'), [1.5, 2, 3], numberOptions)).toThrow(/integer/);
+  });
+
+  it('trace mode enforces the step limit', () => {
+    expect(() => traceSort(getSort('bubble'), generateInput('reversed', 500, 0), numberOptions, 1000))
+      .toThrow(StepLimitError);
+  });
+
+  it('generators are deterministic for a given seed', () => {
+    for (const g of GENERATORS) expect(generateInput(g.id, 100, 42)).toEqual(generateInput(g.id, 100, 42));
+    expect(generateInput('random', 100, 1)).not.toEqual(generateInput('random', 100, 2));
+  });
+});

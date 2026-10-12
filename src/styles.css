@@ -1,0 +1,74 @@
+:root {
+  --bg: #ffffff; --panel: #f5f6f8; --line: #d9dce2; --text: #1d2330; --muted: #7b8392;
+  --accent: #3b7dd8; --error: #c0392b;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 14px;
+  color: var(--text); background: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #15181e; --panel: #1d2129; --line: #313744; --text: #e3e6ec; --muted: #8b93a3; --accent: #6aa3f0; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, select, input { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type=number] { width: 90px; }
+
+.layout {
+  display: grid; height: 100vh;
+  grid-template-columns: 190px 1fr 270px; grid-template-rows: auto 1fr auto;
+  grid-template-areas: 'header header header' 'sidebar main inspector' 'controls controls controls';
+}
+.area-header { grid-area: header; padding: 10px 14px; font-weight: 600; border-bottom: 1px solid var(--line); }
+.area-sidebar { grid-area: sidebar; border-right: 1px solid var(--line); padding: 10px; overflow: auto; background: var(--panel); }
+.area-main { grid-area: main; min-width: 0; min-height: 0; }
+.area-inspector { grid-area: inspector; border-left: 1px solid var(--line); padding: 10px 12px; overflow: auto; background: var(--panel); }
+.area-controls { grid-area: controls; border-top: 1px solid var(--line); padding: 8px 12px; }
+
+.cat h3 { font-size: 13px; margin: 10px 0 4px; }
+.cat ul { list-style: none; margin: 0; padding: 0; }
+.link { border: none; background: none; padding: 3px 6px; width: 100%; text-align: left; border-radius: 3px; }
+.link.active { background: var(--accent); color: #fff; }
+.muted { color: var(--muted); }
+
+.main { display: flex; flex-direction: column; height: 100%; padding: 10px; gap: 8px; }
+.tabs { display: flex; gap: 4px; }
+.tabs .active { border-color: var(--accent); color: var(--accent); }
+.canvas-box { flex: 1; min-height: 0; overflow: hidden; }
+.canvas-box canvas { display: block; }
+
+.inspector h3 { margin: 4px 0 8px; font-size: 15px; }
+.inspector h4 { margin: 14px 0 6px; font-size: 13px; }
+.inspector dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; }
+.inspector dt { color: var(--muted); }
+.inspector dd { margin: 0; font-variant-numeric: tabular-nums; }
+.note { color: var(--muted); font-size: 12px; }
+.error { color: var(--error); }
+
+.controls .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 3px 0; }
+.scrub { flex: 1; min-width: 160px; }
+
+.bench { display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1; }
+.bench .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.table-wrap { overflow: auto; flex: 1; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { border-bottom: 1px solid var(--line); padding: 3px 8px; text-align: right; white-space: nowrap; }
+th:nth-child(2), th:nth-child(3), td:nth-child(2), td:nth-child(3) { text-align: left; }
+
+@media (max-width: 800px) {
+  .layout { grid-template-columns: 1fr; grid-template-rows: auto auto 50vh auto auto;
+    grid-template-areas: 'header' 'sidebar' 'main' 'controls' 'inspector'; height: auto; }
+}
+
+.panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.panel[hidden] { display: none; }
+.custom { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+.custom .note { margin: 0; }
+.custom textarea { flex: 1; min-height: 160px; resize: none; font: 13px/1.4 ui-monospace, Consolas, monospace;
+  color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 8px; }
+.custom .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.file-btn { border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+.file-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.file-btn input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+code { background: var(--panel); padding: 0 3px; border-radius: 3px; }
