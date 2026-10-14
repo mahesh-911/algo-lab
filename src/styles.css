@@ -78,3 +78,15 @@ code { background: var(--panel); padding: 0 3px; border-radius: 3px; }
 .header-actions .note { margin: 0; }
 .panel { position: relative; }
 .overlay { position: absolute; top: 8px; left: 8px; margin: 0; }
+
+[hidden] { display: none !important; }
+.overlay.error { top: 8px; right: 8px; background: var(--bg); padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; max-width: 70%; }
+.inspector .result { margin: 2px 0; }
+.legend { list-style: none; padding: 0; margin: 12px 0 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 5px; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.node-table { font-size: 12px; margin-top: 6px; }
+.node-table th, .node-table td { padding: 2px 6px; text-align: left; }
+.node-table tr.cur td { font-weight: 600; }
+.node-table tr.front td:nth-child(2) { color: #b07d10; }
+@media (prefers-color-scheme: dark) { .node-table tr.front td:nth-child(2) { color: #e3a21a; } }

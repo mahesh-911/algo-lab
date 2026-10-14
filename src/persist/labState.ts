@@ -1,5 +1,8 @@
 import { GENERATORS } from '../core/generators';
 import { listSorts } from '../core/registry';
+import { GRAPH_GENERATORS } from '../core/graph/generators';
+import { listGraphAlgorithms } from '../core/graph/GraphRunner';
+import type { Graph } from '../core/graph/types';
 import type { BenchRow } from '../bench/protocol';
 import { load, storageAvailable } from './store';
 
@@ -34,8 +37,29 @@ export interface BenchSaved {
   request?: { ns: number[]; generatorIds: string[]; algorithmIds: string[]; seed: number; repeats: number; customVersion?: number };
 }
 
+export type Category = 'sorting' | 'graph';
+export type GraphTab = 'visualize' | 'input';
+
+export interface GraphSettings {
+  algorithmId: string;
+  generatorId: string;
+  n: number;
+  seed: number;
+  start: number;
+  speed: number;
+  tab: GraphTab;
+}
+
+export interface GraphCustomInput { version: number; graph: Graph; text: string; directed: boolean }
+
+export interface GraphLabState { settings: GraphSettings; custom: GraphCustomInput | null; playback: Playback | null }
+
+export const DEFAULT_GRAPH_SETTINGS: GraphSettings = { algorithmId: 'bfs', generatorId: 'sparse', n: 12, seed: 7, start: 0, speed: 5, tab: 'visualize' };
+
 export interface LabState {
   persistent: boolean;
+  category: Category;
+  graph: GraphLabState;
   settings: Settings;
   custom: CustomInput | null;
   playback: Playback | null;
@@ -49,12 +73,16 @@ const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInt
 
 /** Load everything, discarding anything stale or malformed (e.g. an algorithm that no longer exists). */
 export async function loadLab(): Promise<LabState> {
-  const [persistent, s, c, p, b] = await Promise.all([
+  const [persistent, s, c, p, b, lab, gs, gc, gp] = await Promise.all([
     storageAvailable(),
     load<Partial<Settings>>('settings'),
     load<CustomInput>('custom'),
     load<Playback>('playback'),
     load<BenchSaved>('bench'),
+    load<{ category?: unknown }>('lab'),
+    load<Partial<GraphSettings>>('graph-settings'),
+    load<GraphCustomInput>('graph-custom'),
+    load<Playback>('graph-playback'),
   ]);
 
   const custom = c && c.values instanceof Float64Array && isInt(c.version) ? c : null;
@@ -81,5 +109,22 @@ export async function loadLab(): Promise<LabState> {
     if (bench.status === 'running') bench.status = 'interrupted';
   }
 
-  return { persistent, settings, custom, playback, bench };
+  const category: Category = lab?.category === 'graph' ? 'graph' : 'sorting';
+  return { persistent, category, settings, custom, playback, bench, graph: loadGraphState(gs, gc, gp) };
+}
+
+function loadGraphState(s: Partial<GraphSettings> | undefined, c: GraphCustomInput | undefined, p: Playback | undefined): GraphLabState {
+  const custom = c && isInt(c.version) && c.graph && Array.isArray(c.graph.labels) && Array.isArray(c.graph.edges) ? c : null;
+  const settings: GraphSettings = { ...DEFAULT_GRAPH_SETTINGS };
+  if (s) {
+    if (typeof s.algorithmId === 'string' && listGraphAlgorithms().some((a) => a.id === s.algorithmId)) settings.algorithmId = s.algorithmId;
+    if (typeof s.generatorId === 'string' && (GRAPH_GENERATORS.some((g) => g.id === s.generatorId) || (s.generatorId === CUSTOM_ID && custom))) settings.generatorId = s.generatorId;
+    if (isInt(s.n) && s.n >= 1) settings.n = s.n;
+    if (isInt(s.seed)) settings.seed = s.seed;
+    if (isInt(s.start) && s.start >= 0) settings.start = s.start;
+    if (typeof s.speed === 'number' && s.speed > 0) settings.speed = s.speed;
+    if (s.tab === 'visualize' || s.tab === 'input') settings.tab = s.tab;
+  }
+  const playback = p && typeof p.runKey === 'string' && isInt(p.cursor) ? p : null;
+  return { settings, custom, playback };
 }

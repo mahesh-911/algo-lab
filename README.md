@@ -1,12 +1,12 @@
 # Algorithm Laboratory
 
-Implement, run, step through, inspect and benchmark algorithms. MVP: sorting.
+Implement, run, step through, inspect and benchmark algorithms. Sorting and graphs so far; DP next.
 
 ## Run it
 
     npm install
     npm run dev        # http://localhost:5173
-    npm test           # 92 correctness tests
+    npm test           # 122 correctness tests
     npm run build      # typecheck + production build
 
 Stack: Vite, React 18, TypeScript (strict), Canvas 2D, Web Worker, Vitest, fast-check. Nothing else.
@@ -24,6 +24,21 @@ Your custom input, settings, playback position and benchmark results are saved i
 browser (IndexedDB) as you work, so a reload, a dev-server restart or a sleeping laptop loses
 nothing. A benchmark interrupted by a reload can be resumed. "Clear saved data" in the header
 wipes it. Data is per browser: Chrome and Edge each keep their own copy.
+
+## Graphs
+
+Pick an algorithm under **Graph** in the sidebar: BFS, DFS, Dijkstra, topological sort (Kahn),
+Prim and Kruskal. Generated graph types: random sparse/dense, grid, tree, DAG, directed with
+cycles, disconnected, complete (all seeded). **Custom graph** takes one edge per line:
+
+    A B 4        # undirected edge with weight 4 (tick "Directed edges" for A → B)
+    B C          # no weight: counts as 1
+    A -> D 2     # arrows and commas are fine too
+    E            # isolated node
+
+Algorithms that can't run on a graph say why (e.g. topological sort on an undirected graph,
+Dijkstra with a negative weight). Visualization handles up to 2,000 nodes / 20,000 edges.
+Graph benchmarks aren't built yet; the Benchmark tab covers sorting.
 
 ## How it fits together
 
@@ -55,12 +70,24 @@ wipes it. Data is per browser: Chrome and Edge each keep their own copy.
 3. `npm test` — it's automatically tested against every generator, property tests,
    replay consistency, aux accounting, and stability (if `stable: true`).
 
-## Adding a new domain (graphs, DP)
+## The generic engine (graphs now, DP next)
 
-1. Add step types to the `Step` union in `core/Step.ts` (e.g. `visitNode`, `relaxEdge`).
-2. Add a context (`GraphCtx`) that performs + emits, like `SortCtx`.
-3. Add a renderer implementing `Renderer<GraphFrame>` and a Timeline `applyStep` for the new state.
-4. Enable the category in `core/registry.ts`.
+`core/engine/` is domain-agnostic. A run's state is a set of named `Float64Array`s; every step
+is an **event** (kind + a few numbers, for display and metrics) plus the exact **writes** it made
+to state. `Recorder` holds live state and records; `EventTimeline` gives checkpointed random
+access; counters come from event kinds only. Sorting still uses its older, specialised
+`StepTape` (it works and is tested); it can move onto the engine when helper arrays get drawn.
+
+Adding a domain (e.g. DP):
+
+1. Define its state arrays and event kinds (see `core/graph/types.ts`).
+2. Write a context that performs + records every mutation (see `core/graph/GraphContext.ts`).
+3. Algorithms are pure functions over that context, plus a `summarize` for the result panel.
+4. A trace job + worker (see `viz/graph/`), a `Renderer` for its frames, and a lab component
+   (see `ui/graph/GraphLab.tsx`); add the category to `core/registry.ts` and `App.tsx`.
+
+Graph correctness tests compare each algorithm with an independent reference implementation
+on hundreds of random graphs (Bellman-Ford for Dijkstra, an O(V²) Prim for both MSTs, etc.).
 
 ## Known limits (by design, for now)
 

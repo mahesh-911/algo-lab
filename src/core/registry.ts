@@ -5,7 +5,7 @@ export type CategoryId = 'sorting' | 'graph' | 'trees' | 'dp' | 'geometry';
 
 export const CATEGORIES: { id: CategoryId; label: string; enabled: boolean }[] = [
   { id: 'sorting', label: 'Sorting', enabled: true },
-  { id: 'graph', label: 'Graph', enabled: false },
+  { id: 'graph', label: 'Graph', enabled: true },
   { id: 'trees', label: 'Trees', enabled: false },
   { id: 'dp', label: 'DP', enabled: false },
   { id: 'geometry', label: 'Geometry', enabled: false },

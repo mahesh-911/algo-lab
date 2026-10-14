@@ -1,24 +1,41 @@
+import { listGraphAlgorithms } from '../core/graph/GraphRunner';
 import { CATEGORIES, listSorts } from '../core/registry';
+import type { Category } from '../persist/labState';
 
-export function Sidebar({ algorithmId, onSelect }: { algorithmId: string; onSelect: (id: string) => void }) {
+interface Props {
+  category: Category;
+  selected: Record<Category, string>;
+  onSelect: (category: Category, id: string) => void;
+}
+
+const lists: Record<Category, () => { id: string; name: string }[]> = { sorting: listSorts, graph: listGraphAlgorithms };
+
+export function Sidebar({ category, selected, onSelect }: Props) {
   return (
     <div>
-      {CATEGORIES.map((c) => (
-        <section key={c.id} className="cat">
-          <h3 className={c.enabled ? '' : 'muted'}>{c.label}{!c.enabled && <small> (later)</small>}</h3>
-          {c.id === 'sorting' && (
-            <ul>
-              {listSorts().map((a) => (
-                <li key={a.id}>
-                  <button className={a.id === algorithmId ? 'link active' : 'link'} onClick={() => onSelect(a.id)}>
-                    {a.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
+      {CATEGORIES.map((c) => {
+        const list = c.id === 'sorting' || c.id === 'graph' ? lists[c.id]() : null;
+        return (
+          <section key={c.id} className="cat">
+            <h3 className={c.enabled ? '' : 'muted'}>{c.label}{!c.enabled && <small> (later)</small>}</h3>
+            {list && (
+              <ul>
+                {list.map((a) => {
+                  const active = category === c.id && selected[c.id as Category] === a.id;
+                  return (
+                    <li key={a.id}>
+                      <button className={active ? 'link active' : 'link'} aria-current={active ? 'true' : undefined}
+                        onClick={() => onSelect(c.id as Category, a.id)}>
+                        {a.name}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

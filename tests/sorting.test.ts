@@ -118,7 +118,7 @@ describe('scale and edge cases', () => {
 
   it('count mode stops runaway runs at the step budget', () => {
     expect(() => countSort(getSort('quick-middle'), generateInput('organ-pipe', 20_000, 0), numberOptions, 1_000_000))
-      .toThrow(/stopped after 1,000,000 steps/);
+      .toThrow(`stopped after ${(1_000_000).toLocaleString()} steps`); // locale-aware: 1,000,000 or 10,00,000
   });
 
   it('bubble sort on sorted input does exactly n-1 comparisons and 0 swaps', () => {
