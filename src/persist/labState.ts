@@ -3,6 +3,9 @@ import { listSorts } from '../core/registry';
 import { GRAPH_GENERATORS } from '../core/graph/generators';
 import { listGraphAlgorithms } from '../core/graph/GraphRunner';
 import type { Graph } from '../core/graph/types';
+import { DP_GENERATORS, generatorsFor, SIZE_INFO } from '../core/dp/generators';
+import { listDPAlgorithms } from '../core/dp/DPRunner';
+import { DP_KINDS, type DPInput, type DPKind } from '../core/dp/types';
 import type { BenchRow } from '../bench/protocol';
 import { load, storageAvailable } from './store';
 
@@ -37,7 +40,7 @@ export interface BenchSaved {
   request?: { ns: number[]; generatorIds: string[]; algorithmIds: string[]; seed: number; repeats: number; customVersion?: number };
 }
 
-export type Category = 'sorting' | 'graph';
+export type Category = 'sorting' | 'graph' | 'dp';
 export type GraphTab = 'visualize' | 'input';
 
 export interface GraphSettings {
@@ -56,10 +59,36 @@ export interface GraphLabState { settings: GraphSettings; custom: GraphCustomInp
 
 export const DEFAULT_GRAPH_SETTINGS: GraphSettings = { algorithmId: 'bfs', generatorId: 'sparse', n: 12, seed: 7, start: 0, speed: 5, tab: 'visualize' };
 
+export type DPTab = 'visualize' | 'input';
+
+export interface DPSettings {
+  algorithmId: string;
+  generatorByKind: Record<DPKind, string>; // a generator id, or CUSTOM_ID
+  sizeByKind: Record<DPKind, number>;
+  seed: number;
+  speed: number;
+  tab: DPTab;
+}
+
+export interface DPCustomInput { version: number; input: DPInput; text: string }
+export type DPCustomByKind = Partial<Record<DPKind, DPCustomInput>>;
+
+export interface DPLabState { settings: DPSettings; custom: DPCustomByKind; playback: Playback | null }
+
+export const DEFAULT_DP_SETTINGS: DPSettings = {
+  algorithmId: 'fib-naive',
+  generatorByKind: Object.fromEntries(DP_KINDS.map((k) => [k, generatorsFor(k)[0].id])) as Record<DPKind, string>,
+  sizeByKind: Object.fromEntries(DP_KINDS.map((k) => [k, SIZE_INFO[k].initial])) as Record<DPKind, number>,
+  seed: 3,
+  speed: 10,
+  tab: 'visualize',
+};
+
 export interface LabState {
   persistent: boolean;
   category: Category;
   graph: GraphLabState;
+  dp: DPLabState;
   settings: Settings;
   custom: CustomInput | null;
   playback: Playback | null;
@@ -73,7 +102,7 @@ const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInt
 
 /** Load everything, discarding anything stale or malformed (e.g. an algorithm that no longer exists). */
 export async function loadLab(): Promise<LabState> {
-  const [persistent, s, c, p, b, lab, gs, gc, gp] = await Promise.all([
+  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb] = await Promise.all([
     storageAvailable(),
     load<Partial<Settings>>('settings'),
     load<CustomInput>('custom'),
@@ -83,6 +112,9 @@ export async function loadLab(): Promise<LabState> {
     load<Partial<GraphSettings>>('graph-settings'),
     load<GraphCustomInput>('graph-custom'),
     load<Playback>('graph-playback'),
+    load<Partial<DPSettings>>('dp-settings'),
+    load<DPCustomByKind>('dp-custom'),
+    load<Playback>('dp-playback'),
   ]);
 
   const custom = c && c.values instanceof Float64Array && isInt(c.version) ? c : null;
@@ -109,8 +141,31 @@ export async function loadLab(): Promise<LabState> {
     if (bench.status === 'running') bench.status = 'interrupted';
   }
 
-  const category: Category = lab?.category === 'graph' ? 'graph' : 'sorting';
-  return { persistent, category, settings, custom, playback, bench, graph: loadGraphState(gs, gc, gp) };
+  const category: Category = lab?.category === 'graph' || lab?.category === 'dp' ? lab.category : 'sorting';
+  return { persistent, category, settings, custom, playback, bench, graph: loadGraphState(gs, gc, gp), dp: loadDPState(ds, dc, dpb) };
+}
+
+function loadDPState(s: Partial<DPSettings> | undefined, c: DPCustomByKind | undefined, p: Playback | undefined): DPLabState {
+  const custom: DPCustomByKind = {};
+  for (const k of DP_KINDS) {
+    const x = c?.[k];
+    if (x && isInt(x.version) && x.input?.kind === k && typeof x.text === 'string') custom[k] = x;
+  }
+  const settings: DPSettings = structuredClone(DEFAULT_DP_SETTINGS);
+  if (s) {
+    if (typeof s.algorithmId === 'string' && listDPAlgorithms().some((a) => a.id === s.algorithmId)) settings.algorithmId = s.algorithmId;
+    for (const k of DP_KINDS) {
+      const g = s.generatorByKind?.[k];
+      if (typeof g === 'string' && ((g === CUSTOM_ID && custom[k]) || DP_GENERATORS.some((x) => x.id === g && x.kind === k))) settings.generatorByKind[k] = g;
+      const n = s.sizeByKind?.[k];
+      if (isInt(n) && n >= SIZE_INFO[k].min) settings.sizeByKind[k] = n;
+    }
+    if (isInt(s.seed)) settings.seed = s.seed;
+    if (typeof s.speed === 'number' && s.speed > 0) settings.speed = s.speed;
+    if (s.tab === 'visualize' || s.tab === 'input') settings.tab = s.tab;
+  }
+  const playback = p && typeof p.runKey === 'string' && isInt(p.cursor) ? p : null;
+  return { settings, custom, playback };
 }
 
 function loadGraphState(s: Partial<GraphSettings> | undefined, c: GraphCustomInput | undefined, p: Playback | undefined): GraphLabState {

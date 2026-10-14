@@ -1,12 +1,12 @@
 # Algorithm Laboratory
 
-Implement, run, step through, inspect and benchmark algorithms. Sorting and graphs so far; DP next.
+Implement, run, step through, inspect and benchmark algorithms: sorting, graphs and dynamic programming.
 
 ## Run it
 
     npm install
     npm run dev        # http://localhost:5173
-    npm test           # 122 correctness tests
+    npm test           # 139 correctness tests
     npm run build      # typecheck + production build
 
 Stack: Vite, React 18, TypeScript (strict), Canvas 2D, Web Worker, Vitest, fast-check. Nothing else.
@@ -40,6 +40,26 @@ Algorithms that can't run on a graph say why (e.g. topological sort on an undire
 Dijkstra with a negative weight). Visualization handles up to 2,000 nodes / 20,000 edges.
 Graph benchmarks aren't built yet; the Benchmark tab covers sorting.
 
+## Dynamic programming
+
+Under **Dynamic programming**: Fibonacci by plain recursion (watch the ×count of repeated
+calls) and memoized, longest common subsequence, edit distance, 0/1 knapsack and coin change.
+The table fills cell by cell; looked-up cells and arrows show where each value comes from, and
+the traceback path that builds the answer is highlighted. The inspector shows the recurrence
+and, at the end, the answer (the LCS string, the edits, the chosen items, the coins, and
+whether greedy would have done worse). Tables up to 100,000 cells; large ones draw as a heat map.
+
+Custom input formats (Custom input tab), one per problem kind:
+
+    fib:       20
+    strings:   kitten           (two lines; LCS and edit distance share this input)
+               sitting
+    knapsack:  10               (capacity, then "weight value" per line)
+               5 10
+               4 40
+    coins:     1 3 4            (coin values, then the amount)
+               6
+
 ## How it fits together
 
     algorithm(ctx) ──emits──▶ Step stream ──▶ Runner mode
@@ -70,7 +90,7 @@ Graph benchmarks aren't built yet; the Benchmark tab covers sorting.
 3. `npm test` — it's automatically tested against every generator, property tests,
    replay consistency, aux accounting, and stability (if `stable: true`).
 
-## The generic engine (graphs now, DP next)
+## The generic engine (graphs and DP)
 
 `core/engine/` is domain-agnostic. A run's state is a set of named `Float64Array`s; every step
 is an **event** (kind + a few numbers, for display and metrics) plus the exact **writes** it made
@@ -78,10 +98,10 @@ to state. `Recorder` holds live state and records; `EventTimeline` gives checkpo
 access; counters come from event kinds only. Sorting still uses its older, specialised
 `StepTape` (it works and is tested); it can move onto the engine when helper arrays get drawn.
 
-Adding a domain (e.g. DP):
+Adding a domain (e.g. tree data structures next):
 
-1. Define its state arrays and event kinds (see `core/graph/types.ts`).
-2. Write a context that performs + records every mutation (see `core/graph/GraphContext.ts`).
+1. Define its state arrays and event kinds (see `core/graph/types.ts`, `core/dp/types.ts`).
+2. Write a context that performs + records every mutation (see `GraphContext.ts`, `DPContext.ts`).
 3. Algorithms are pure functions over that context, plus a `summarize` for the result panel.
 4. A trace job + worker (see `viz/graph/`), a `Renderer` for its frames, and a lab component
    (see `ui/graph/GraphLab.tsx`); add the category to `core/registry.ts` and `App.tsx`.

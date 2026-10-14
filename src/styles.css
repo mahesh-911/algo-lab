@@ -90,3 +90,6 @@ code { background: var(--panel); padding: 0 3px; border-radius: 3px; }
 .node-table tr.cur td { font-weight: 600; }
 .node-table tr.front td:nth-child(2) { color: #b07d10; }
 @media (prefers-color-scheme: dark) { .node-table tr.front td:nth-child(2) { color: #e3a21a; } }
+.swatch.square { border-radius: 2px; }
+.recurrence { font-size: 12px; line-height: 1.6; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
+.inspector .result, .inspector dd { overflow-wrap: anywhere; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Category, LabState } from './persist/labState';
 import { clearAll, flushPending, save } from './persist/store';
+import { DPLab } from './ui/dp/DPLab';
 import { GraphLab } from './ui/graph/GraphLab';
 import { Sidebar } from './ui/Sidebar';
 import { SortingLab } from './ui/SortingLab';
@@ -14,6 +15,7 @@ export default function App({ initial }: { initial: LabState }) {
   const [selected, setSelected] = useState<Record<Category, string>>({
     sorting: initial.settings.algorithmId,
     graph: initial.graph.settings.algorithmId,
+    dp: initial.dp.settings.algorithmId,
   });
 
   useEffect(() => { void save('lab', { category }); }, [category]);
@@ -42,6 +44,9 @@ export default function App({ initial }: { initial: LabState }) {
       </div>
       <div hidden={category !== 'graph'}>
         <GraphLab initial={initial.graph} active={category === 'graph'} algorithmId={selected.graph} sidebar={sidebar} headerActions={headerActions} />
+      </div>
+      <div hidden={category !== 'dp'}>
+        <DPLab initial={initial.dp} active={category === 'dp'} algorithmId={selected.dp} sidebar={sidebar} headerActions={headerActions} />
       </div>
     </>
   );

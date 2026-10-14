@@ -1,3 +1,4 @@
+import { listDPAlgorithms } from '../core/dp/DPRunner';
 import { listGraphAlgorithms } from '../core/graph/GraphRunner';
 import { CATEGORIES, listSorts } from '../core/registry';
 import type { Category } from '../persist/labState';
@@ -8,13 +9,13 @@ interface Props {
   onSelect: (category: Category, id: string) => void;
 }
 
-const lists: Record<Category, () => { id: string; name: string }[]> = { sorting: listSorts, graph: listGraphAlgorithms };
+const lists: Record<Category, () => { id: string; name: string }[]> = { sorting: listSorts, graph: listGraphAlgorithms, dp: listDPAlgorithms };
 
 export function Sidebar({ category, selected, onSelect }: Props) {
   return (
     <div>
       {CATEGORIES.map((c) => {
-        const list = c.id === 'sorting' || c.id === 'graph' ? lists[c.id]() : null;
+        const list = c.id in lists ? lists[c.id as Category]() : null;
         return (
           <section key={c.id} className="cat">
             <h3 className={c.enabled ? '' : 'muted'}>{c.label}{!c.enabled && <small> (later)</small>}</h3>
