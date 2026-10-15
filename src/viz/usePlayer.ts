@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export const SPEEDS = [1, 5, 20, 60, 250, 1_000, 10_000, 100_000, 1_000_000];
+export const SPEEDS = [1, 2, 5, 10, 20, 60, 250, 1_000, 10_000, 100_000, 1_000_000];
 
 /**
  * Playback over a step timeline. When `resetKey` changes, playback stops and the

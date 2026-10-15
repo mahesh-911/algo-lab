@@ -1,6 +1,7 @@
 import { listDPAlgorithms } from '../core/dp/DPRunner';
 import { listGraphAlgorithms } from '../core/graph/GraphRunner';
 import { CATEGORIES, listSorts } from '../core/registry';
+import { listTreeStructures } from '../core/tree/TreeRunner';
 import type { Category } from '../persist/labState';
 
 interface Props {
@@ -9,7 +10,7 @@ interface Props {
   onSelect: (category: Category, id: string) => void;
 }
 
-const lists: Record<Category, () => { id: string; name: string }[]> = { sorting: listSorts, graph: listGraphAlgorithms, dp: listDPAlgorithms };
+const lists: Record<Category, () => { id: string; name: string }[]> = { sorting: listSorts, graph: listGraphAlgorithms, dp: listDPAlgorithms, trees: listTreeStructures };
 
 export function Sidebar({ category, selected, onSelect }: Props) {
   return (

@@ -1,12 +1,12 @@
 # Algorithm Laboratory
 
-Implement, run, step through, inspect and benchmark algorithms: sorting, graphs and dynamic programming.
+Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming and tree data structures.
 
 ## Run it
 
     npm install
     npm run dev        # http://localhost:5173
-    npm test           # 139 correctness tests
+    npm test           # 160 correctness tests
     npm run build      # typecheck + production build
 
 Stack: Vite, React 18, TypeScript (strict), Canvas 2D, Web Worker, Vitest, fast-check. Nothing else.
@@ -60,6 +60,24 @@ Custom input formats (Custom input tab), one per problem kind:
     coins:     1 3 4            (coin values, then the amount)
                6
 
+## Tree data structures
+
+Binary search tree, AVL tree and B-tree (node size 3 to 31 keys), each with insert, search and
+delete. Every structure runs a list of operations; when stepping slowly, nodes glide into their
+new places, so rotations, splits, merges and borrows read as movement. AVL nodes show their
+balance factor (red when a rotation is about to fix it). The inspector lists every operation with
+its result; click one to jump to it. **Add and play** (bottom bar) appends operations like
+`insert 42, delete 7` to the current workload and plays them. **Compare structures** runs the same
+operations on all of them (B-trees at three node sizes) and tabulates height, node visits, worst
+operation, rotations and splits. Try "Sorted inserts" to see a plain BST become a linked list.
+
+Custom operations (Custom operations tab): `insert 5`, `delete 5`, `search 5`, or `+5 -5 ?5`, a bare
+number to insert, and ranges like `insert 1..20`; separated by commas or new lines.
+
+Tests replay thousands of random operation sequences and check, after every operation, that the
+keys match a reference set, results are right, AVL balance holds and B-tree nodes are within size
+limits with all leaves at one depth; and that every animation frame is a well-formed tree.
+
 ## How it fits together
 
     algorithm(ctx) ──emits──▶ Step stream ──▶ Runner mode
@@ -98,10 +116,11 @@ to state. `Recorder` holds live state and records; `EventTimeline` gives checkpo
 access; counters come from event kinds only. Sorting still uses its older, specialised
 `StepTape` (it works and is tested); it can move onto the engine when helper arrays get drawn.
 
-Adding a domain (e.g. tree data structures next):
+Adding a domain (e.g. divide and conquer next):
 
-1. Define its state arrays and event kinds (see `core/graph/types.ts`, `core/dp/types.ts`).
-2. Write a context that performs + records every mutation (see `GraphContext.ts`, `DPContext.ts`).
+1. Define its state arrays and event kinds (see `core/graph/types.ts`, `core/dp/types.ts`, `core/tree/types.ts`).
+2. Write a context that performs + records every mutation (see `GraphContext.ts`, `DPContext.ts`, `BTreeContext.ts`).
+   Make each structural change a single event, so every replay frame is valid.
 3. Algorithms are pure functions over that context, plus a `summarize` for the result panel.
 4. A trace job + worker (see `viz/graph/`), a `Renderer` for its frames, and a lab component
    (see `ui/graph/GraphLab.tsx`); add the category to `core/registry.ts` and `App.tsx`.

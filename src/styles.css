@@ -93,3 +93,14 @@ code { background: var(--panel); padding: 0 3px; border-radius: 3px; }
 .swatch.square { border-radius: 2px; }
 .recurrence { font-size: 12px; line-height: 1.6; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
 .inspector .result, .inspector dd { overflow-wrap: anywhere; }
+.op-list { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); font-size: 12px; }
+.op-list li[aria-current="step"] { background: var(--accent); }
+.op-list li[aria-current="step"] .link, .op-list li[aria-current="step"] .op-index, .op-list li[aria-current="step"] .op-result { color: #fff; }
+.op-list .link { padding: 2px 8px; border-radius: 0; }
+.op-index { color: var(--muted); display: inline-block; min-width: 2.2em; }
+.op-result { color: var(--muted); }
+.add-op { display: flex; gap: 6px; }
+.add-op input { width: 220px; }
+td.best { font-weight: 600; color: #3f9e6a; }
+table.compare th:nth-child(2), table.compare th:nth-child(3), table.compare td:nth-child(2), table.compare td:nth-child(3) { text-align: right; }
+table.compare th:first-child, table.compare td:first-child { text-align: left; }

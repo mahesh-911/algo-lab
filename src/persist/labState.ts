@@ -6,6 +6,9 @@ import type { Graph } from '../core/graph/types';
 import { DP_GENERATORS, generatorsFor, SIZE_INFO } from '../core/dp/generators';
 import { listDPAlgorithms } from '../core/dp/DPRunner';
 import { DP_KINDS, type DPInput, type DPKind } from '../core/dp/types';
+import { OPS_GENERATORS } from '../core/tree/ops';
+import { listTreeStructures } from '../core/tree/TreeRunner';
+import type { Op } from '../core/tree/types';
 import type { BenchRow } from '../bench/protocol';
 import { load, storageAvailable } from './store';
 
@@ -40,7 +43,7 @@ export interface BenchSaved {
   request?: { ns: number[]; generatorIds: string[]; algorithmIds: string[]; seed: number; repeats: number; customVersion?: number };
 }
 
-export type Category = 'sorting' | 'graph' | 'dp';
+export type Category = 'sorting' | 'graph' | 'dp' | 'trees';
 export type GraphTab = 'visualize' | 'input';
 
 export interface GraphSettings {
@@ -84,9 +87,18 @@ export const DEFAULT_DP_SETTINGS: DPSettings = {
   tab: 'visualize',
 };
 
+export type TreeTab = 'visualize' | 'compare' | 'input';
+export const TREE_T_OPTIONS = [2, 3, 4, 5, 8, 16];
+
+export interface TreeSettings { algorithmId: string; generatorId: string; n: number; seed: number; t: number; speed: number; tab: TreeTab }
+export interface TreeCustomInput { version: number; ops: Op[]; text: string }
+export interface TreeLabState { settings: TreeSettings; custom: TreeCustomInput | null; playback: Playback | null }
+export const DEFAULT_TREE_SETTINGS: TreeSettings = { algorithmId: 'avl', generatorId: 'random', n: 12, seed: 11, t: 2, speed: 2, tab: 'visualize' };
+
 export interface LabState {
   persistent: boolean;
   category: Category;
+  trees: TreeLabState;
   graph: GraphLabState;
   dp: DPLabState;
   settings: Settings;
@@ -102,7 +114,7 @@ const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInt
 
 /** Load everything, discarding anything stale or malformed (e.g. an algorithm that no longer exists). */
 export async function loadLab(): Promise<LabState> {
-  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb] = await Promise.all([
+  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp] = await Promise.all([
     storageAvailable(),
     load<Partial<Settings>>('settings'),
     load<CustomInput>('custom'),
@@ -115,6 +127,9 @@ export async function loadLab(): Promise<LabState> {
     load<Partial<DPSettings>>('dp-settings'),
     load<DPCustomByKind>('dp-custom'),
     load<Playback>('dp-playback'),
+    load<Partial<TreeSettings>>('tree-settings'),
+    load<TreeCustomInput>('tree-custom'),
+    load<Playback>('tree-playback'),
   ]);
 
   const custom = c && c.values instanceof Float64Array && isInt(c.version) ? c : null;
@@ -141,8 +156,24 @@ export async function loadLab(): Promise<LabState> {
     if (bench.status === 'running') bench.status = 'interrupted';
   }
 
-  const category: Category = lab?.category === 'graph' || lab?.category === 'dp' ? lab.category : 'sorting';
-  return { persistent, category, settings, custom, playback, bench, graph: loadGraphState(gs, gc, gp), dp: loadDPState(ds, dc, dpb) };
+  const category: Category = lab?.category === 'graph' || lab?.category === 'dp' || lab?.category === 'trees' ? lab.category : 'sorting';
+  return { persistent, category, settings, custom, playback, bench, graph: loadGraphState(gs, gc, gp), dp: loadDPState(ds, dc, dpb), trees: loadTreeState(ts, tc, tp) };
+}
+
+function loadTreeState(s: Partial<TreeSettings> | undefined, c: TreeCustomInput | undefined, p: Playback | undefined): TreeLabState {
+  const custom = c && isInt(c.version) && Array.isArray(c.ops) && typeof c.text === 'string' ? c : null;
+  const settings: TreeSettings = { ...DEFAULT_TREE_SETTINGS };
+  if (s) {
+    if (typeof s.algorithmId === 'string' && listTreeStructures().some((a) => a.id === s.algorithmId)) settings.algorithmId = s.algorithmId;
+    if (typeof s.generatorId === 'string' && (OPS_GENERATORS.some((g) => g.id === s.generatorId) || (s.generatorId === CUSTOM_ID && custom))) settings.generatorId = s.generatorId;
+    if (isInt(s.n) && s.n >= 1) settings.n = s.n;
+    if (isInt(s.seed)) settings.seed = s.seed;
+    if (isInt(s.t) && TREE_T_OPTIONS.includes(s.t)) settings.t = s.t;
+    if (typeof s.speed === 'number' && s.speed > 0) settings.speed = s.speed;
+    if (s.tab === 'visualize' || s.tab === 'compare' || s.tab === 'input') settings.tab = s.tab;
+  }
+  const playback = p && typeof p.runKey === 'string' && isInt(p.cursor) ? p : null;
+  return { settings, custom, playback };
 }
 
 function loadDPState(s: Partial<DPSettings> | undefined, c: DPCustomByKind | undefined, p: Playback | undefined): DPLabState {

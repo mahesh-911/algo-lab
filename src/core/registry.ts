@@ -7,7 +7,7 @@ export const CATEGORIES: { id: CategoryId; label: string; enabled: boolean }[] =
   { id: 'sorting', label: 'Sorting', enabled: true },
   { id: 'graph', label: 'Graph', enabled: true },
   { id: 'dp', label: 'Dynamic programming', enabled: true },
-  { id: 'trees', label: 'Trees', enabled: false },
+  { id: 'trees', label: 'Tree data structures', enabled: true },
   { id: 'geometry', label: 'Geometry', enabled: false },
 ];
 
