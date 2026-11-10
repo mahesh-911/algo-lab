@@ -6,6 +6,7 @@ import { GraphLab } from './ui/graph/GraphLab';
 import { Sidebar } from './ui/Sidebar';
 import { SortingLab } from './ui/SortingLab';
 import { TreeLab } from './ui/tree/TreeLab';
+import { DSULab } from './ui/dsu/DSULab';
 
 /**
  * Shell: one lab per category. Both stay mounted (hidden when inactive) so switching
@@ -18,6 +19,7 @@ export default function App({ initial }: { initial: LabState }) {
     graph: initial.graph.settings.algorithmId,
     dp: initial.dp.settings.algorithmId,
     trees: initial.trees.settings.algorithmId,
+    dsu: initial.dsu.settings.algorithmId,
   });
 
   useEffect(() => { void save('lab', { category }); }, [category]);
@@ -52,6 +54,9 @@ export default function App({ initial }: { initial: LabState }) {
       </div>
       <div hidden={category !== 'trees'}>
         <TreeLab initial={initial.trees} active={category === 'trees'} algorithmId={selected.trees} sidebar={sidebar} headerActions={headerActions} />
+      </div>
+      <div hidden={category !== 'dsu'}>
+        <DSULab initial={initial.dsu} active={category === 'dsu'} algorithmId={selected.dsu} sidebar={sidebar} headerActions={headerActions} />
       </div>
     </>
   );

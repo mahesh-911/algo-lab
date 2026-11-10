@@ -35,6 +35,6 @@ export const DEV = {
 
 export const C_HOPS = 0, C_REWRITES = 1, C_LINKS = 2, C_FINDS = 3;
 export const DSU_COUNTERS = {
-  names: ['Pointer hops', 'Pointers rewritten (compression)', 'Links (unions)', 'Find calls'] as const,
+  names: ['Pointer hops', 'Pointers rewritten', 'Links (unions)', 'Find calls'] as const,
   counterOf: Int8Array.from([-1, C_HOPS, C_FINDS, C_REWRITES, C_LINKS, -1, -1, -1, -1]),
 };

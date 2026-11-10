@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { formatOps } from '../../core/tree/ops';
 import { getTreeStructure } from '../../core/tree/TreeRunner';
 import type { Op } from '../../core/tree/types';
 import { CUSTOM_ID, type TreeCustomInput, type TreeLabState, type TreeSettings, type TreeTab } from '../../persist/labState';
 import { save, saveSoon } from '../../persist/store';
+import { buildScene } from '../../viz/tree/scene';
 import { TreeView } from '../../viz/tree/TreeView';
 import type { TreeSource } from '../../viz/tree/treeTraceJob';
 import { treeSourceKey, useTreeCompare, useTreeTrace } from '../../viz/tree/useTreeTrace';
@@ -90,6 +91,9 @@ export function TreeLab({ initial, active, algorithmId, sidebar, headerActions }
     setTab('visualize');
   };
 
+  const kind = algo.kind, showBalance = algo.id === 'avl';
+  const build = useCallback((st: readonly Float64Array[], w: number, h: number) => buildScene(kind, st, w, h, showBalance), [kind, showBalance]);
+
   // Slow playback animates each step; fast playback jumps.
   const tweenMs = player.speed <= 20 ? Math.min(450, 800 / player.speed) : 0;
 
@@ -105,7 +109,7 @@ export function TreeLab({ initial, active, algorithmId, sidebar, headerActions }
         {tabButton('input', 'Custom operations')}
       </div>
       <div className="panel" hidden={tab !== 'visualize'}>
-        <TreeView kind={algo.kind} state={frame?.state ?? null} cursor={player.cursor} tweenMs={tweenMs} showBalance={algo.id === 'avl'} />
+        <TreeView build={build} state={frame?.state ?? null} cursor={player.cursor} tweenMs={tweenMs} />
         {trace.status === 'error' && <p className="error overlay">{trace.error}</p>}
         {showPreparing && <p className="note overlay">Preparing run…</p>}
       </div>

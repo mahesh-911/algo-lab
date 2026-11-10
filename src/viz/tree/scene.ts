@@ -4,7 +4,7 @@ import type { CanvasTheme } from '../useCanvasTheme';
 
 /** A drawable tree in canvas pixels. Node ids are pool slots, stable across frames, so positions can be tweened. */
 export interface SceneNode { id: number; x: number; y: number; w: number; label: string[]; keyMarks: number[]; mark: number; badge: string | null; badgeAlert: boolean }
-export interface Scene { kind: 'binary' | 'btree'; nodes: Map<number, SceneNode>; edges: { from: number; to: number; dx: number }[]; r: number; kw: number; kh: number; empty: boolean }
+export interface Scene { kind: 'binary' | 'btree' | 'forest'; nodes: Map<number, SceneNode>; edges: { from: number; to: number; dx: number }[]; r: number; kw: number; kh: number; empty: boolean }
 
 export const TREE_COLORS = { path: '#3b7dd8', current: '#d64545', new: '#3f9e6a', changed: '#8e44c9', found: '#3f9e6a', key: '#e3a21a' };
 
@@ -87,6 +87,19 @@ export function drawScene(g: CanvasRenderingContext2D, w: number, h: number, fro
     const a = pos(ed.from), b = pos(ed.to);
     if (!a || !b) continue;
     g.beginPath();
+    if (to.kind === 'forest') {
+      // child → parent pointer, arrowhead at the parent's edge
+      const ang = Math.atan2(b.y - a.y, b.x - a.x), len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len > to.r * 2.2) {
+        const ex = b.x - Math.cos(ang) * (to.r + 1), ey = b.y - Math.sin(ang) * (to.r + 1), size = Math.max(4, Math.min(8, to.r * 0.6));
+        g.moveTo(a.x, a.y); g.lineTo(ex, ey); g.stroke();
+        g.beginPath(); g.moveTo(ex, ey);
+        g.lineTo(ex - size * Math.cos(ang - 0.45), ey - size * Math.sin(ang - 0.45));
+        g.lineTo(ex - size * Math.cos(ang + 0.45), ey - size * Math.sin(ang + 0.45));
+        g.closePath(); g.fillStyle = theme.muted; g.fill();
+      }
+      continue;
+    }
     if (to.kind === 'binary') { g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
     else { const frac = a.w > 0 && to.nodes.get(ed.from) ? ed.dx / Math.max(1e-6, to.nodes.get(ed.from)!.w) : 0; g.moveTo(a.x + frac * a.w, a.y + to.kh); g.lineTo(b.x + b.w / 2, b.y); }
     g.stroke();
@@ -96,7 +109,7 @@ export function drawScene(g: CanvasRenderingContext2D, w: number, h: number, fro
 
 function drawNode(g: CanvasRenderingContext2D, sc: Scene, n: SceneNode, theme: CanvasTheme) {
   const color = markColor(n.mark);
-  if (sc.kind === 'binary') {
+  if (sc.kind !== 'btree') {
     const r = sc.r;
     g.beginPath(); g.arc(n.x, n.y, r, 0, Math.PI * 2);
     g.fillStyle = theme.bg; g.fill();

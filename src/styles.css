@@ -104,3 +104,5 @@ code { background: var(--panel); padding: 0 3px; border-radius: 3px; }
 td.best { font-weight: 600; color: #3f9e6a; }
 table.compare th:nth-child(2), table.compare th:nth-child(3), table.compare td:nth-child(2), table.compare td:nth-child(3) { text-align: right; }
 table.compare th:first-child, table.compare td:first-child { text-align: left; }
+/* Labels never take more than ~45% of the inspector, so values keep room to read normally. */
+.inspector dl { grid-template-columns: fit-content(45%) 1fr; }

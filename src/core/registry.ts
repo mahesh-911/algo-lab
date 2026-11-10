@@ -1,13 +1,14 @@
 import { SORTING_ALGORITHMS } from '../algorithms/sorting';
 import type { SortAlgorithm } from '../algorithms/types';
 
-export type CategoryId = 'sorting' | 'graph' | 'trees' | 'dp' | 'geometry';
+export type CategoryId = 'sorting' | 'graph' | 'trees' | 'dp' | 'dsu' | 'geometry';
 
 export const CATEGORIES: { id: CategoryId; label: string; enabled: boolean }[] = [
   { id: 'sorting', label: 'Sorting', enabled: true },
   { id: 'graph', label: 'Graph', enabled: true },
   { id: 'dp', label: 'Dynamic programming', enabled: true },
   { id: 'trees', label: 'Tree data structures', enabled: true },
+  { id: 'dsu', label: 'Disjoint sets (union-find)', enabled: true },
   { id: 'geometry', label: 'Geometry', enabled: false },
 ];
 
