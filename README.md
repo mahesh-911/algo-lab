@@ -1,5 +1,7 @@
 # Algorithm Laboratory
 
+[![CI](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml)
+
 Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming and tree data structures.
 
 ## Run it
@@ -134,3 +136,7 @@ on hundreds of random graphs (Bellman-Ford for Dijkstra, an O(V²) Prim for both
 - "Time" for tiny N is dominated by JIT warm-up; trust the benchmark medians, not single runs.
 - Aux space counts declared buffers only, not the recursion stack.
 - Counting sort refuses key ranges over 10M; counting/radix need integer keys.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and pull request workflow, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
