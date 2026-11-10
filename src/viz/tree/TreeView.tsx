@@ -1,22 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCanvasTheme } from '../useCanvasTheme';
-import { buildScene, drawScene, type Scene } from './scene';
+import { drawScene, type Scene } from './scene';
 
 interface Props {
-  kind: 'binary' | 'btree';
+  /** Lays out the current state in canvas pixels. Keep it stable (useCallback) so tweens aren't restarted. */
+  build: (state: readonly Float64Array[], w: number, h: number) => Scene;
   state: readonly Float64Array[] | null;
   cursor: number;
   /** Animate moves when stepping slowly (ms per step); 0 = jump. */
   tweenMs: number;
-  showBalance: boolean;
+  label?: string;
 }
 
-/**
- * Canvas tree view. Each new frame is laid out from the node pointers; when the step changes by
- * one and playback is slow, nodes glide from their previous positions so rotations and splits read
- * as movement rather than a redraw.
- */
-export function TreeView({ kind, state, cursor, tweenMs, showBalance }: Props) {
+export function TreeView({ build, state, cursor, tweenMs, label = 'Tree: nodes coloured by what the current operation is doing' }: Props) {
   const theme = useCanvasTheme();
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -41,9 +37,9 @@ export function TreeView({ kind, state, cursor, tweenMs, showBalance }: Props) {
     if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const target = buildScene(kind, state, size.w, size.h, showBalance);
+    const target = build(state, size.w, size.h);
     const prev = shown.current;
-    const animate = tweenMs > 40 && prev !== null && prev.scene.kind === kind && Math.abs(cursor - prev.cursor) === 1;
+    const animate = tweenMs > 40 && prev !== null && prev.scene.kind === target.kind && Math.abs(cursor - prev.cursor) === 1;
     cancelAnimationFrame(raf.current);
     if (!animate) {
       drawScene(g, size.w, size.h, null, target, 1, theme);
@@ -59,11 +55,11 @@ export function TreeView({ kind, state, cursor, tweenMs, showBalance }: Props) {
     shown.current = { scene: target, cursor };
     raf.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf.current);
-  }, [kind, state, cursor, size, tweenMs, showBalance, theme]);
+  }, [build, state, cursor, size, tweenMs, theme]);
 
   return (
     <div ref={boxRef} className="canvas-box">
-      <canvas ref={canvasRef} role="img" aria-label="Tree: nodes coloured by what the current operation is doing" style={{ width: size.w, height: size.h }} />
+      <canvas ref={canvasRef} role="img" aria-label={label} style={{ width: size.w, height: size.h }} />
     </div>
   );
 }

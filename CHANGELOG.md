@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are tags on `m
 
 ### Added
 - Project workflow: CI on every pull request, pull request and issue templates, contribution guide.
+- Disjoint sets (union-find): naive, union by rank, path compression, and both; animated forest,
+  compare tab, custom operations (#2).
+
+### Changed
+- The tree view takes any scene builder, so forests and trees share the animation code.
+
+### Fixed
+- Inspector values were squeezed into a one-letter-wide column when a counter name was long.
 
 ## [0.4.0] — tree data structures (`v0.4-trees`)
 

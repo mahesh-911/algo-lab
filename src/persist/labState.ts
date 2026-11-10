@@ -9,6 +9,8 @@ import { DP_KINDS, type DPInput, type DPKind } from '../core/dp/types';
 import { OPS_GENERATORS } from '../core/tree/ops';
 import { listTreeStructures } from '../core/tree/TreeRunner';
 import type { Op } from '../core/tree/types';
+import { DSU_GENERATORS, type DSUWorkload } from '../core/dsu/ops';
+import { listDSUVariants } from '../core/dsu/DSURunner';
 import type { BenchRow } from '../bench/protocol';
 import { load, storageAvailable } from './store';
 
@@ -43,7 +45,7 @@ export interface BenchSaved {
   request?: { ns: number[]; generatorIds: string[]; algorithmIds: string[]; seed: number; repeats: number; customVersion?: number };
 }
 
-export type Category = 'sorting' | 'graph' | 'dp' | 'trees';
+export type Category = 'sorting' | 'graph' | 'dp' | 'trees' | 'dsu';
 export type GraphTab = 'visualize' | 'input';
 
 export interface GraphSettings {
@@ -95,9 +97,16 @@ export interface TreeCustomInput { version: number; ops: Op[]; text: string }
 export interface TreeLabState { settings: TreeSettings; custom: TreeCustomInput | null; playback: Playback | null }
 export const DEFAULT_TREE_SETTINGS: TreeSettings = { algorithmId: 'avl', generatorId: 'random', n: 12, seed: 11, t: 2, speed: 2, tab: 'visualize' };
 
+export type DSUTab = 'visualize' | 'compare' | 'input';
+export interface DSUSettings { algorithmId: string; generatorId: string; n: number; seed: number; speed: number; tab: DSUTab }
+export interface DSUCustomInput { version: number; workload: DSUWorkload; text: string }
+export interface DSULabState { settings: DSUSettings; custom: DSUCustomInput | null; playback: Playback | null }
+export const DEFAULT_DSU_SETTINGS: DSUSettings = { algorithmId: 'dsu-compress', generatorId: 'chain', n: 10, seed: 4, speed: 2, tab: 'visualize' };
+
 export interface LabState {
   persistent: boolean;
   category: Category;
+  dsu: DSULabState;
   trees: TreeLabState;
   graph: GraphLabState;
   dp: DPLabState;
@@ -114,7 +123,7 @@ const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInt
 
 /** Load everything, discarding anything stale or malformed (e.g. an algorithm that no longer exists). */
 export async function loadLab(): Promise<LabState> {
-  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp] = await Promise.all([
+  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp, us, uc, up] = await Promise.all([
     storageAvailable(),
     load<Partial<Settings>>('settings'),
     load<CustomInput>('custom'),
@@ -130,6 +139,9 @@ export async function loadLab(): Promise<LabState> {
     load<Partial<TreeSettings>>('tree-settings'),
     load<TreeCustomInput>('tree-custom'),
     load<Playback>('tree-playback'),
+    load<Partial<DSUSettings>>('dsu-settings'),
+    load<DSUCustomInput>('dsu-custom'),
+    load<Playback>('dsu-playback'),
   ]);
 
   const custom = c && c.values instanceof Float64Array && isInt(c.version) ? c : null;
@@ -156,8 +168,27 @@ export async function loadLab(): Promise<LabState> {
     if (bench.status === 'running') bench.status = 'interrupted';
   }
 
-  const category: Category = lab?.category === 'graph' || lab?.category === 'dp' || lab?.category === 'trees' ? lab.category : 'sorting';
-  return { persistent, category, settings, custom, playback, bench, graph: loadGraphState(gs, gc, gp), dp: loadDPState(ds, dc, dpb), trees: loadTreeState(ts, tc, tp) };
+  const known: Category[] = ['graph', 'dp', 'trees', 'dsu'];
+  const category: Category = known.includes(lab?.category as Category) ? (lab!.category as Category) : 'sorting';
+  return {
+    persistent, category, settings, custom, playback, bench,
+    graph: loadGraphState(gs, gc, gp), dp: loadDPState(ds, dc, dpb), trees: loadTreeState(ts, tc, tp), dsu: loadDSUState(us, uc, up),
+  };
+}
+
+function loadDSUState(s: Partial<DSUSettings> | undefined, c: DSUCustomInput | undefined, p: Playback | undefined): DSULabState {
+  const custom = c && isInt(c.version) && c.workload && isInt(c.workload.n) && Array.isArray(c.workload.ops) && typeof c.text === 'string' ? c : null;
+  const settings: DSUSettings = { ...DEFAULT_DSU_SETTINGS };
+  if (s) {
+    if (typeof s.algorithmId === 'string' && listDSUVariants().some((v) => v.id === s.algorithmId)) settings.algorithmId = s.algorithmId;
+    if (typeof s.generatorId === 'string' && (DSU_GENERATORS.some((g) => g.id === s.generatorId) || (s.generatorId === CUSTOM_ID && custom))) settings.generatorId = s.generatorId;
+    if (isInt(s.n) && s.n >= 2) settings.n = s.n;
+    if (isInt(s.seed)) settings.seed = s.seed;
+    if (typeof s.speed === 'number' && s.speed > 0) settings.speed = s.speed;
+    if (s.tab === 'visualize' || s.tab === 'compare' || s.tab === 'input') settings.tab = s.tab;
+  }
+  const playback = p && typeof p.runKey === 'string' && isInt(p.cursor) ? p : null;
+  return { settings, custom, playback };
 }
 
 function loadTreeState(s: Partial<TreeSettings> | undefined, c: TreeCustomInput | undefined, p: Playback | undefined): TreeLabState {

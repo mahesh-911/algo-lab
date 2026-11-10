@@ -2,13 +2,13 @@
 
 [![CI](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml)
 
-Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming and tree data structures.
+Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming, tree data structures and disjoint sets.
 
 ## Run it
 
     npm install
     npm run dev        # http://localhost:5173
-    npm test           # 160 correctness tests
+    npm test           # 174 correctness tests
     npm run build      # typecheck + production build
 
 Stack: Vite, React 18, TypeScript (strict), Canvas 2D, Web Worker, Vitest, fast-check. Nothing else.
@@ -79,6 +79,19 @@ number to insert, and ranges like `insert 1..20`; separated by commas or new lin
 Tests replay thousands of random operation sequences and check, after every operation, that the
 keys match a reference set, results are right, AVL balance holds and B-tree nodes are within size
 limits with all leaves at one depth; and that every animation frame is a well-formed tree.
+
+## Disjoint sets (union-find)
+
+Four variants on the same operations: naive, union by rank, path compression, and both together.
+Elements are drawn as a forest with arrows from each element to its parent. Step through a `find`
+to watch path compression rewire the path straight to the root, or a `union` to see which root
+goes under which. **Compare variants** runs one workload on all four (tallest tree, pointer hops,
+worst operation, rewrites). "Chain, then repeated finds" is the naive version's worst case.
+
+Operations: `union a b`, `find a`, `connected a b` (or `u`, `f`, `c`), plus `elements 20` to set the
+count. Tests check, after every operation, that the sets match a simple reference, that ranks only
+increase upward and height stays ≤ log₂ n with union by rank, and that a find leaves its whole path
+pointing at the root.
 
 ## How it fits together
 
