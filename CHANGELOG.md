@@ -1,0 +1,43 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/). Versions are tags on `main`.
+
+## [Unreleased]
+
+### Added
+- Project workflow: CI on every pull request, pull request and issue templates, contribution guide.
+
+## [0.4.0] — tree data structures (`v0.4-trees`)
+
+### Added
+- Binary search tree, AVL tree and B-tree (node size 3–31 keys) with insert, search and delete.
+- Animated steps: rotations, splits, merges and borrows glide into place when stepping slowly.
+- Compare tab: the same operations on every structure (height, node visits, worst operation, rotations, splits).
+- Add-and-play operations, custom operation lists, clickable operation list with results.
+
+### Fixed
+- Speed selector showed the wrong value for default speeds 2 and 10.
+
+## [0.3.0] — dynamic programming (`v0.3-dp`)
+
+### Added
+- Fibonacci (plain recursion and memoized), LCS, edit distance, 0/1 knapsack, coin change.
+- Table view with dependency arrows, traceback path, heat map for large tables; recurrence in the inspector.
+
+## [0.2.0] — graphs
+
+### Added
+- Generic event engine (events + state writes, checkpointed timeline) shared by graphs, DP and trees.
+- BFS, DFS, Dijkstra, topological sort, Prim, Kruskal; generated and custom graphs.
+
+### Fixed
+- Recorder dropped write offsets after ~512 events on large graphs.
+
+## [0.1.0] — sorting MVP
+
+### Added
+- Ten sorting algorithms, step-by-step visualization, benchmarks in a Web Worker, custom input,
+  saved state across reloads.
+
+### Fixed
+- Quick sort's O(n²) case on organ-pipe input (random pivot; middle-pivot version kept as an example).
