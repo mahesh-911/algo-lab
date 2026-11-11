@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Category, LabState } from './persist/labState';
+import type { Category, LabState, ReferenceView } from './persist/labState';
 import { clearAll, flushPending, save } from './persist/store';
 import { DPLab } from './ui/dp/DPLab';
 import { GraphLab } from './ui/graph/GraphLab';
@@ -7,9 +7,10 @@ import { Sidebar } from './ui/Sidebar';
 import { SortingLab } from './ui/SortingLab';
 import { TreeLab } from './ui/tree/TreeLab';
 import { DSULab } from './ui/dsu/DSULab';
+import { ReferenceLab } from './ui/reference/ReferenceLab';
 
 /**
- * Shell: one lab per category. Both stay mounted (hidden when inactive) so switching
+ * Shell: one lab per category. All stay mounted (hidden when inactive) so switching
  * categories keeps each lab's run, playback position and running benchmarks.
  */
 export default function App({ initial }: { initial: LabState }) {
@@ -20,6 +21,7 @@ export default function App({ initial }: { initial: LabState }) {
     dp: initial.dp.settings.algorithmId,
     trees: initial.trees.settings.algorithmId,
     dsu: initial.dsu.settings.algorithmId,
+    reference: initial.reference.settings.view,
   });
 
   useEffect(() => { void save('lab', { category }); }, [category]);
@@ -57,6 +59,10 @@ export default function App({ initial }: { initial: LabState }) {
       </div>
       <div hidden={category !== 'dsu'}>
         <DSULab initial={initial.dsu} active={category === 'dsu'} algorithmId={selected.dsu} sidebar={sidebar} headerActions={headerActions} />
+      </div>
+      <div hidden={category !== 'reference'}>
+        <ReferenceLab initial={initial.reference} active={category === 'reference'} view={selected.reference as ReferenceView}
+          sidebar={sidebar} headerActions={headerActions} onSelect={onSelect} />
       </div>
     </>
   );

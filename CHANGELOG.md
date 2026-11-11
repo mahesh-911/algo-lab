@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are tags on `m
 - Project workflow: CI on every pull request, pull request and issue templates, contribution guide.
 - Disjoint sets (union-find): naive, union by rank, path compression, and both; animated forest,
   compare tab, custom operations (#2).
+- Interview prep: a searchable complexity cheat sheet with "measure growth" experiments that run the
+  lab's own algorithms, and a quiz (multiple choice and flashcards) generated from the same data,
+  weighted toward questions you miss (#3).
 
 ### Changed
 - The tree view takes any scene builder, so forests and trees share the animation code.

@@ -11,6 +11,8 @@ import { listTreeStructures } from '../core/tree/TreeRunner';
 import type { Op } from '../core/tree/types';
 import { DSU_GENERATORS, type DSUWorkload } from '../core/dsu/ops';
 import { listDSUVariants } from '../core/dsu/DSURunner';
+import { entryById, GROUPS, type Group } from '../reference/complexity';
+import { QUIZ_GROUPS, type QuizGroup, type QuizStats } from '../reference/quiz';
 import type { BenchRow } from '../bench/protocol';
 import { load, storageAvailable } from './store';
 
@@ -45,7 +47,7 @@ export interface BenchSaved {
   request?: { ns: number[]; generatorIds: string[]; algorithmIds: string[]; seed: number; repeats: number; customVersion?: number };
 }
 
-export type Category = 'sorting' | 'graph' | 'dp' | 'trees' | 'dsu';
+export type Category = 'sorting' | 'graph' | 'dp' | 'trees' | 'dsu' | 'reference';
 export type GraphTab = 'visualize' | 'input';
 
 export interface GraphSettings {
@@ -103,9 +105,31 @@ export interface DSUCustomInput { version: number; workload: DSUWorkload; text: 
 export interface DSULabState { settings: DSUSettings; custom: DSUCustomInput | null; playback: Playback | null }
 export const DEFAULT_DSU_SETTINGS: DSUSettings = { algorithmId: 'dsu-compress', generatorId: 'chain', n: 10, seed: 4, speed: 2, tab: 'visualize' };
 
+export type ReferenceView = 'cheatsheet' | 'quiz';
+export const REFERENCE_VIEWS: { id: ReferenceView; name: string }[] = [
+  { id: 'cheatsheet', name: 'Complexity cheat sheet' },
+  { id: 'quiz', name: 'Quiz' },
+];
+export type QuizMode = 'choice' | 'flash';
+export const QUIZ_COUNTS = [5, 10, 20, 40];
+export interface ReferenceSettings {
+  view: ReferenceView;
+  group: Group | 'all';
+  query: string;
+  entryId: string | null;
+  quizGroups: QuizGroup[];
+  quizCount: number;
+  quizMode: QuizMode;
+}
+export interface ReferenceLabState { settings: ReferenceSettings; stats: QuizStats }
+export const DEFAULT_REFERENCE_SETTINGS: ReferenceSettings = {
+  view: 'cheatsheet', group: 'all', query: '', entryId: null, quizGroups: [...QUIZ_GROUPS], quizCount: 10, quizMode: 'choice',
+};
+
 export interface LabState {
   persistent: boolean;
   category: Category;
+  reference: ReferenceLabState;
   dsu: DSULabState;
   trees: TreeLabState;
   graph: GraphLabState;
@@ -123,7 +147,7 @@ const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInt
 
 /** Load everything, discarding anything stale or malformed (e.g. an algorithm that no longer exists). */
 export async function loadLab(): Promise<LabState> {
-  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp, us, uc, up] = await Promise.all([
+  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp, us, uc, up, rs, qs] = await Promise.all([
     storageAvailable(),
     load<Partial<Settings>>('settings'),
     load<CustomInput>('custom'),
@@ -142,6 +166,8 @@ export async function loadLab(): Promise<LabState> {
     load<Partial<DSUSettings>>('dsu-settings'),
     load<DSUCustomInput>('dsu-custom'),
     load<Playback>('dsu-playback'),
+    load<Partial<ReferenceSettings>>('reference-settings'),
+    load<QuizStats>('quiz-stats'),
   ]);
 
   const custom = c && c.values instanceof Float64Array && isInt(c.version) ? c : null;
@@ -168,12 +194,34 @@ export async function loadLab(): Promise<LabState> {
     if (bench.status === 'running') bench.status = 'interrupted';
   }
 
-  const known: Category[] = ['graph', 'dp', 'trees', 'dsu'];
+  const known: Category[] = ['graph', 'dp', 'trees', 'dsu', 'reference'];
   const category: Category = known.includes(lab?.category as Category) ? (lab!.category as Category) : 'sorting';
   return {
     persistent, category, settings, custom, playback, bench,
     graph: loadGraphState(gs, gc, gp), dp: loadDPState(ds, dc, dpb), trees: loadTreeState(ts, tc, tp), dsu: loadDSUState(us, uc, up),
+    reference: loadReferenceState(rs, qs),
   };
+}
+
+function loadReferenceState(s: Partial<ReferenceSettings> | undefined, q: QuizStats | undefined): ReferenceLabState {
+  const settings: ReferenceSettings = { ...DEFAULT_REFERENCE_SETTINGS, quizGroups: [...DEFAULT_REFERENCE_SETTINGS.quizGroups] };
+  if (s) {
+    if (REFERENCE_VIEWS.some((v) => v.id === s.view)) settings.view = s.view!;
+    if (s.group === 'all' || GROUPS.includes(s.group as Group)) settings.group = s.group!;
+    if (typeof s.query === 'string') settings.query = s.query.slice(0, 100);
+    if (typeof s.entryId === 'string' && entryById(s.entryId)) settings.entryId = s.entryId;
+    if (Array.isArray(s.quizGroups)) {
+      const groups = QUIZ_GROUPS.filter((g) => s.quizGroups!.includes(g));
+      if (groups.length) settings.quizGroups = groups;
+    }
+    if (isInt(s.quizCount) && QUIZ_COUNTS.includes(s.quizCount)) settings.quizCount = s.quizCount;
+    if (s.quizMode === 'choice' || s.quizMode === 'flash') settings.quizMode = s.quizMode;
+  }
+  const stats: QuizStats = {};
+  if (q && typeof q === 'object') {
+    for (const [id, v] of Object.entries(q)) if (v && isInt(v.seen) && isInt(v.wrong) && v.wrong >= 0 && v.wrong <= v.seen) stats[id] = { seen: v.seen, wrong: v.wrong };
+  }
+  return { settings, stats };
 }
 
 function loadDSUState(s: Partial<DSUSettings> | undefined, c: DSUCustomInput | undefined, p: Playback | undefined): DSULabState {
