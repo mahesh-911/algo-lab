@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml)
 
-Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming, tree data structures and disjoint sets.
+Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming, tree data structures and disjoint sets. Then revise for interviews with a complexity cheat sheet and a quiz built from it.
 
 ## Run it
 
@@ -92,6 +92,27 @@ Operations: `union a b`, `find a`, `connected a b` (or `u`, `f`, `c`), plus `ele
 count. Tests check, after every operation, that the sets match a simple reference, that ranks only
 increase upward and height stays ≤ log₂ n with union by rank, and that a find leaves its whole path
 pointing at the root.
+
+## Interview prep: cheat sheet and quiz
+
+**Complexity cheat sheet.** Best, average and worst time and extra space for 46 data structures and
+algorithms (data structures, sorting, searching, graphs, DP), colour-coded so slow costs stand out.
+Search with <kbd>/</kbd> (`stable` finds the stable sorts), filter by group, and click a row for:
+
+- when to use it, and the trap interviewers like to ask about;
+- **Open in the lab** for anything the lab implements;
+- **Measure growth**: runs the lab's counting mode at 4–5 growing sizes and fits the counts to
+  O(1), O(log n), O(n), O(n log n), O(n²), O(n³) or O(φⁿ). Insertion sort measures as O(n²) on random
+  input and O(n) on sorted input; a BST measures O(n) per insert on sorted keys and O(log n) on random
+  ones. Where a measurement differs from the sheet, it says why (Dijkstra measures as linear because
+  the lab doesn't count the heap's internal sift steps).
+
+**Quiz.** About 140 questions: generated from the cheat sheet (so they can never disagree with it)
+plus 22 concept questions with explanations (master theorem, amortized vs average, why Dijkstra
+fails on negative edges…). Multiple choice (keys <kbd>1</kbd>–<kbd>4</kbd>, <kbd>Enter</kbd>) or
+flashcards (<kbd>Space</kbd> to flip). Questions you miss come up more often, and progress is saved
+in the browser. Wrong answers are always the same "shape" as the right one, and equivalent bounds
+(O(E log V) and O(E log E)) are never offered against each other.
 
 ## How it fits together
 
