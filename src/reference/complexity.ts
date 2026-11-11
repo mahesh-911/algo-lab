@@ -203,11 +203,13 @@ export const ENTRIES: Entry[] = [
   // ---------------- Searching ----------------
   algo('Searching', {
     id: 'linear-search', name: 'Linear search', best: 'O(1)', avg: 'O(n)', worst: 'O(n)', space: 'O(1)',
+    lab: { category: 'search', id: 'linear' },
     when: 'Unsorted data, or tiny arrays where it beats binary search.',
     gotcha: 'Sorting first just to binary search once costs O(n log n), more than one linear scan.',
   }),
   algo('Searching', {
     id: 'binary-search', name: 'Binary search', best: 'O(1)', avg: 'O(log n)', worst: 'O(log n)', space: 'O(1)',
+    lab: { category: 'search', id: 'binary' },
     when: 'Sorted, random-access data; also “binary search on the answer” when a yes/no test flips once.',
     gotcha: 'Use lo + (hi − lo) / 2 to avoid overflow. Useless on linked lists: reaching the middle is already O(n).',
   }),
@@ -217,7 +219,14 @@ export const ENTRIES: Entry[] = [
     gotcha: 'Average O(n), not O(n log n): it recurses into one side only. Median of medians guarantees O(n).',
   }),
   algo('Searching', {
+    id: 'naive-string', name: 'Naive string search', best: 'O(n)', avg: 'O(n)', worst: 'O(n \u00b7 m)', space: 'O(1)',
+    lab: { category: 'search', id: 'naive' },
+    when: 'Short patterns in ordinary text, where mismatches come almost immediately; what many standard library find() calls do.',
+    gotcha: 'Repetitive input like aaaa\u2026a with pattern aaab makes every alignment compare m characters: O(n \u00b7 m).',
+  }),
+  algo('Searching', {
     id: 'kmp', name: 'KMP string search', best: 'O(n + m)', avg: 'O(n + m)', worst: 'O(n + m)', space: 'O(m)',
+    lab: { category: 'search', id: 'kmp' },
     when: 'Finding a pattern of length m in a text of length n with a guaranteed linear bound.',
     gotcha: 'The prefix (failure) table lets it never move backwards in the text.',
   }),
@@ -225,6 +234,13 @@ export const ENTRIES: Entry[] = [
     id: 'rabin-karp', name: 'Rabin–Karp', best: 'O(n + m)', avg: 'O(n + m)', worst: 'O(n · m)', space: 'O(1)',
     when: 'Searching many patterns at once, or plagiarism detection, using a rolling hash.',
     gotcha: 'Hash collisions force character checks; many collisions push it to O(n · m).',
+  }),
+
+  algo('Searching', {
+    id: 'horspool', name: 'Boyer\u2013Moore\u2013Horspool', best: 'O(n / m)', avg: 'O(n)', worst: 'O(n \u00b7 m)', space: 'O(alphabet)',
+    lab: { category: 'search', id: 'horspool' },
+    when: 'Long patterns over a large alphabet, like searching English text in an editor (grep uses the Boyer\u2013Moore family).',
+    gotcha: 'It compares right to left and can skip m characters at a time, so it often reads only a fraction of the text. Full Boyer\u2013Moore adds a good-suffix rule that makes the worst case linear.',
   }),
 
   // ---------------- Graphs ----------------

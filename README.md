@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml)
 
-Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming, tree data structures and disjoint sets. Then revise for interviews with a complexity cheat sheet and a quiz built from it.
+Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming, tree data structures, disjoint sets and searching. Then revise for interviews with a complexity cheat sheet and a quiz built from it.
 
 ## Run it
 
@@ -93,9 +93,33 @@ count. Tests check, after every operation, that the sets match a simple referenc
 increase upward and height stays ≤ log₂ n with union by rank, and that a find leaves its whole path
 pointing at the root.
 
+## Searching
+
+**In a sorted array:** linear search, binary search, lower bound (first ≥ x) and upper bound
+(first > x). Cells show the range still being searched, each probe, and the answer; large arrays
+switch to bars with the target drawn as a line. "In the array" / "Not in it" pick a target, and
+"Long runs of duplicates" shows why lower and upper bound differ from plain binary search.
+
+**In text:** naive search, Knuth–Morris–Pratt, Boyer–Moore–Horspool and Rabin–Karp, finding every
+occurrence (overlapping ones too). The pattern slides under the text with each comparison
+coloured. KMP builds its prefix table step by step, then shows in blue the characters it already
+knows match and never compares again. Horspool's shift table highlights the character that decided
+each jump. Rabin–Karp shows the pattern and window hashes (base 256, mod 101, small enough that
+spurious hits really happen).
+
+**Compare algorithms** runs one input through all four. Each built-in input favours a different
+one: naive search's worst case (`aaaa…`, pattern `aaaaaaab`) costs it n·m comparisons while KMP
+stays under 2n; Horspool's worst case (pattern `baaaaaaa`) flips that around; on English text
+Horspool reads fewer characters than the text has. Paste your own text in **Custom text**.
+
+Tests check every algorithm against a reference (all occurrences, overlapping included) on random
+two-letter texts, that KMP never compares more than 2n times, that the prefix table matches its
+definition, that the comparison counts hit the textbook worst cases exactly, and that binary search
+variants stay within ⌈log₂(n + 1)⌉ comparisons with the answer always inside the live range.
+
 ## Interview prep: cheat sheet and quiz
 
-**Complexity cheat sheet.** Best, average and worst time and extra space for 46 data structures and
+**Complexity cheat sheet.** Best, average and worst time and extra space for 48 data structures and
 algorithms (data structures, sorting, searching, graphs, DP), colour-coded so slow costs stand out.
 Search with <kbd>/</kbd> (`stable` finds the stable sorts), filter by group, and click a row for:
 

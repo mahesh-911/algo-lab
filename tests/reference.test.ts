@@ -6,6 +6,7 @@ import { getGraphAlgorithm } from '../src/core/graph/GraphRunner';
 import { getDPAlgorithm } from '../src/core/dp/DPRunner';
 import { getTreeStructure } from '../src/core/tree/TreeRunner';
 import { getDSUVariant } from '../src/core/dsu/DSURunner';
+import { getSearchAlgorithm } from '../src/core/search/SearchRunner';
 import { ENTRIES, entryById, GROUPS } from '../src/reference/complexity';
 import { fitGrowth, GROWTH, MEASUREMENTS, runMeasurement, type GrowthId } from '../src/reference/measure';
 import { matchesQuery } from '../src/reference/search';
@@ -28,7 +29,7 @@ describe('complexity data', () => {
 
   it('every lab link opens something that exists', () => {
     const resolvers: Record<string, (id: string) => unknown> = {
-      sorting: getSort, graph: getGraphAlgorithm, dp: getDPAlgorithm, trees: getTreeStructure, dsu: getDSUVariant,
+      sorting: getSort, graph: getGraphAlgorithm, dp: getDPAlgorithm, trees: getTreeStructure, dsu: getDSUVariant, search: getSearchAlgorithm,
     };
     const linked = ENTRIES.filter((e) => e.lab);
     expect(linked.length).toBeGreaterThan(20);
