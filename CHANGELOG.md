@@ -11,6 +11,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are tags on `m
 - Interview prep: a searchable complexity cheat sheet with "measure growth" experiments that run the
   lab's own algorithms, and a quiz (multiple choice and flashcards) generated from the same data,
   weighted toward questions you miss (#3).
+- Searching: linear and binary search, lower and upper bound; naive, KMP, Boyer–Moore–Horspool and
+  Rabin–Karp text search with step-by-step comparisons, KMP's prefix table, Horspool's shift table,
+  rolling hashes, a compare tab and worst-case inputs for each (#4). The cheat sheet links to them
+  and measures their growth.
 
 ### Changed
 - The tree view takes any scene builder, so forests and trees share the animation code.

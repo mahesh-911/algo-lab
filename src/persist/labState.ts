@@ -11,6 +11,9 @@ import { listTreeStructures } from '../core/tree/TreeRunner';
 import type { Op } from '../core/tree/types';
 import { DSU_GENERATORS, type DSUWorkload } from '../core/dsu/ops';
 import { listDSUVariants } from '../core/dsu/DSURunner';
+import { ARRAY_GENERATORS, TEXT_GENERATORS } from '../core/search/inputs';
+import { listSearchAlgorithms } from '../core/search/SearchRunner';
+import { MAX_ARRAY, MAX_PATTERN, MAX_TEXT } from '../core/search/types';
 import { entryById, GROUPS, type Group } from '../reference/complexity';
 import { QUIZ_GROUPS, type QuizGroup, type QuizStats } from '../reference/quiz';
 import type { BenchRow } from '../bench/protocol';
@@ -47,7 +50,7 @@ export interface BenchSaved {
   request?: { ns: number[]; generatorIds: string[]; algorithmIds: string[]; seed: number; repeats: number; customVersion?: number };
 }
 
-export type Category = 'sorting' | 'graph' | 'dp' | 'trees' | 'dsu' | 'reference';
+export type Category = 'sorting' | 'graph' | 'dp' | 'trees' | 'dsu' | 'search' | 'reference';
 export type GraphTab = 'visualize' | 'input';
 
 export interface GraphSettings {
@@ -105,6 +108,28 @@ export interface DSUCustomInput { version: number; workload: DSUWorkload; text: 
 export interface DSULabState { settings: DSUSettings; custom: DSUCustomInput | null; playback: Playback | null }
 export const DEFAULT_DSU_SETTINGS: DSUSettings = { algorithmId: 'dsu-compress', generatorId: 'chain', n: 10, seed: 4, speed: 2, tab: 'visualize' };
 
+export type SearchTab = 'visualize' | 'compare' | 'input';
+export interface SearchSettings {
+  algorithmId: string;
+  arrayGen: string; arrayN: number; arraySeed: number;
+  /** null = a value picked from the array */
+  target: number | null;
+  textGen: string; textN: number; textSeed: number;
+  /** null = the input's suggested pattern */
+  pattern: string | null;
+  speed: number;
+  tab: SearchTab;
+}
+export interface SearchCustom {
+  array: { version: number; values: number[]; text: string } | null;
+  text: { version: number; text: string } | null;
+}
+export interface SearchLabState { settings: SearchSettings; custom: SearchCustom; playback: Playback | null }
+export const DEFAULT_SEARCH_SETTINGS: SearchSettings = {
+  algorithmId: 'kmp', arrayGen: 'random', arrayN: 31, arraySeed: 5, target: null,
+  textGen: 'prose', textN: 300, textSeed: 1, pattern: null, speed: 5, tab: 'visualize',
+};
+
 export type ReferenceView = 'cheatsheet' | 'quiz';
 export const REFERENCE_VIEWS: { id: ReferenceView; name: string }[] = [
   { id: 'cheatsheet', name: 'Complexity cheat sheet' },
@@ -130,6 +155,7 @@ export interface LabState {
   persistent: boolean;
   category: Category;
   reference: ReferenceLabState;
+  search: SearchLabState;
   dsu: DSULabState;
   trees: TreeLabState;
   graph: GraphLabState;
@@ -147,7 +173,7 @@ const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInt
 
 /** Load everything, discarding anything stale or malformed (e.g. an algorithm that no longer exists). */
 export async function loadLab(): Promise<LabState> {
-  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp, us, uc, up, rs, qs] = await Promise.all([
+  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp, us, uc, up, rs, ss, sc, sp, qs] = await Promise.all([
     storageAvailable(),
     load<Partial<Settings>>('settings'),
     load<CustomInput>('custom'),
@@ -167,6 +193,9 @@ export async function loadLab(): Promise<LabState> {
     load<DSUCustomInput>('dsu-custom'),
     load<Playback>('dsu-playback'),
     load<Partial<ReferenceSettings>>('reference-settings'),
+    load<Partial<SearchSettings>>('search-settings'),
+    load<SearchCustom>('search-custom'),
+    load<Playback>('search-playback'),
     load<QuizStats>('quiz-stats'),
   ]);
 
@@ -194,13 +223,39 @@ export async function loadLab(): Promise<LabState> {
     if (bench.status === 'running') bench.status = 'interrupted';
   }
 
-  const known: Category[] = ['graph', 'dp', 'trees', 'dsu', 'reference'];
+  const known: Category[] = ['graph', 'dp', 'trees', 'dsu', 'search', 'reference'];
   const category: Category = known.includes(lab?.category as Category) ? (lab!.category as Category) : 'sorting';
   return {
     persistent, category, settings, custom, playback, bench,
     graph: loadGraphState(gs, gc, gp), dp: loadDPState(ds, dc, dpb), trees: loadTreeState(ts, tc, tp), dsu: loadDSUState(us, uc, up),
     reference: loadReferenceState(rs, qs),
+    search: loadSearchState(ss, sc, sp),
   };
+}
+
+function loadSearchState(s: Partial<SearchSettings> | undefined, c: SearchCustom | undefined, p: Playback | undefined): SearchLabState {
+  const custom: SearchCustom = { array: null, text: null };
+  const a = c?.array;
+  if (a && isInt(a.version) && Array.isArray(a.values) && a.values.length > 0 && a.values.length <= MAX_ARRAY && a.values.every((x) => typeof x === 'number')
+    && a.values.every((x, i) => i === 0 || a.values[i - 1] <= x) && typeof a.text === 'string') custom.array = a;
+  const t = c?.text;
+  if (t && isInt(t.version) && typeof t.text === 'string' && t.text.length > 0 && t.text.length <= MAX_TEXT) custom.text = t;
+  const settings: SearchSettings = { ...DEFAULT_SEARCH_SETTINGS };
+  if (s) {
+    if (typeof s.algorithmId === 'string' && listSearchAlgorithms().some((x) => x.id === s.algorithmId)) settings.algorithmId = s.algorithmId;
+    if (typeof s.arrayGen === 'string' && (ARRAY_GENERATORS.some((g) => g.id === s.arrayGen) || (s.arrayGen === CUSTOM_ID && custom.array))) settings.arrayGen = s.arrayGen;
+    if (typeof s.textGen === 'string' && (TEXT_GENERATORS.some((g) => g.id === s.textGen) || (s.textGen === CUSTOM_ID && custom.text))) settings.textGen = s.textGen;
+    if (isInt(s.arrayN) && s.arrayN >= 1 && s.arrayN <= MAX_ARRAY) settings.arrayN = s.arrayN;
+    if (isInt(s.textN) && s.textN >= 1 && s.textN <= MAX_TEXT) settings.textN = s.textN;
+    if (isInt(s.arraySeed)) settings.arraySeed = s.arraySeed;
+    if (isInt(s.textSeed)) settings.textSeed = s.textSeed;
+    if (s.target === null || (typeof s.target === 'number' && Number.isFinite(s.target))) settings.target = s.target ?? null;
+    if (s.pattern === null || (typeof s.pattern === 'string' && s.pattern.length > 0 && s.pattern.length <= MAX_PATTERN)) settings.pattern = s.pattern ?? null;
+    if (typeof s.speed === 'number' && s.speed > 0) settings.speed = s.speed;
+    if (s.tab === 'visualize' || s.tab === 'compare' || s.tab === 'input') settings.tab = s.tab;
+  }
+  const playback = p && typeof p.runKey === 'string' && isInt(p.cursor) ? p : null;
+  return { settings, custom, playback };
 }
 
 function loadReferenceState(s: Partial<ReferenceSettings> | undefined, q: QuizStats | undefined): ReferenceLabState {

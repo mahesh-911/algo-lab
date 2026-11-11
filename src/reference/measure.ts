@@ -12,6 +12,9 @@ import { C_VISITS } from '../core/tree/types';
 import { generateDSU } from '../core/dsu/ops';
 import { countDSU, getDSUVariant } from '../core/dsu/DSURunner';
 import { C_HOPS } from '../core/dsu/types';
+import { generateArray, generateText } from '../core/search/inputs';
+import { countSearch, getSearchAlgorithm } from '../core/search/SearchRunner';
+import { C_CMP, C_HASH, type SearchInput } from '../core/search/types';
 
 /**
  * "Measure growth": run the lab's counting mode at a few sizes and see which growth rate fits.
@@ -81,6 +84,10 @@ const dsuPerOp = (id: string, gen: string) => (n: number) => {
   return countDSU(getDSUVariant(id), w.n, w.ops).counters[C_HOPS] / w.ops.length;
 };
 
+const searchWork = (id: string, make: (n: number) => SearchInput, counter = C_CMP) => (n: number) => countSearch(getSearchAlgorithm(id), make(n)).counters[counter];
+const textOf = (gen: string) => (n: number): SearchInput => ({ kind: 'text', ...generateText(gen, n, SEED) });
+const TEXT_SIZES = [500, 1000, 2000, 4000];
+
 const SORT_SIZES = [200, 400, 800, 1600];
 const SORT_COUNTED = 'comparisons + array writes';
 const GRAPH_SIZES = [250, 500, 1000, 2000];
@@ -99,6 +106,35 @@ export const MEASUREMENTS: MeasureSpec[] = [
     id: 'counting-random', entryId: 'counting-sort', label: 'Random input, values 1..n', input: 'random numbers from 1 to n', counted: SORT_COUNTED,
     sizes: SORT_SIZES, expected: 'n', run: sortSteps('counting', 'random'),
     note: 'Here k (the value range) grows with n, so O(n + k) is O(n).',
+  },
+  {
+    id: 'linear-absent', entryId: 'linear-search', label: 'Target not in the array', input: 'sorted random numbers, missing target', counted: 'comparisons',
+    sizes: [1000, 2000, 4000, 8000], expected: 'n', run: searchWork('linear', (n) => ({ kind: 'array', values: generateArray('distinct', n, SEED), target: 0 })),
+  },
+  {
+    id: 'binary-absent', entryId: 'binary-search', label: 'Target not in the array', input: 'sorted random numbers, missing target', counted: 'comparisons',
+    sizes: [1000, 2000, 4000, 8000, 16000], expected: 'log n', run: searchWork('binary', (n) => ({ kind: 'array', values: generateArray('distinct', n, SEED), target: 0 })),
+  },
+  {
+    id: 'naive-growing', entryId: 'naive-string', label: 'aaaa\u2026 with a pattern half as long', input: 'n \u00d7 a, pattern a\u2026ab of length n/2', counted: 'character comparisons',
+    sizes: [24, 48, 96, 192], expected: 'n²', // the pattern limit is 100 characters
+    run: searchWork('naive', (n) => ({ kind: 'text', text: 'a'.repeat(n), pattern: 'a'.repeat(n / 2 - 1) + 'b' })),
+    note: 'The pattern grows with the text (m = n/2), so O(n \u00b7 m) shows up as O(n\u00b2).',
+  },
+  {
+    id: 'kmp-worst-naive', entryId: 'kmp', label: 'Naive search\u2019s worst case', input: 'n \u00d7 a, pattern aaaaaaab', counted: 'character comparisons',
+    sizes: TEXT_SIZES, expected: 'n', run: searchWork('kmp', textOf('worst-naive')),
+    note: 'The pattern length is fixed here, so O(n + m) is linear in n.',
+  },
+  {
+    id: 'horspool-prose', entryId: 'horspool', label: 'English text', input: 'English text, pattern \u201csearch\u201d', counted: 'character comparisons',
+    sizes: TEXT_SIZES, expected: 'n', run: searchWork('horspool', textOf('prose')),
+    note: 'Fewer comparisons than characters (it skips), but still proportional to n.',
+  },
+  {
+    id: 'rabin-karp-dna', entryId: 'rabin-karp', label: 'Random DNA', input: 'random ACGT text, 8-letter pattern', counted: 'hash updates',
+    sizes: TEXT_SIZES, expected: 'n', run: searchWork('rabin-karp', textOf('dna'), C_HASH),
+    note: 'One rolling-hash update per alignment; with the pattern length fixed, O(n + m) is linear in n.',
   },
   {
     id: 'bfs-sparse', entryId: 'bfs', label: 'Sparse random graph', input: 'connected graph with about 1.5 edges per node', counted: GRAPH_COUNTED,
