@@ -14,6 +14,7 @@ import { listDSUVariants } from '../core/dsu/DSURunner';
 import { ARRAY_GENERATORS, TEXT_GENERATORS } from '../core/search/inputs';
 import { listSearchAlgorithms } from '../core/search/SearchRunner';
 import { MAX_ARRAY, MAX_PATTERN, MAX_TEXT } from '../core/search/types';
+import { parseCorpus } from '../searchEngine/corpus';
 import { entryById, GROUPS, type Group } from '../reference/complexity';
 import { QUIZ_GROUPS, type QuizGroup, type QuizStats } from '../reference/quiz';
 import type { BenchRow } from '../bench/protocol';
@@ -50,7 +51,7 @@ export interface BenchSaved {
   request?: { ns: number[]; generatorIds: string[]; algorithmIds: string[]; seed: number; repeats: number; customVersion?: number };
 }
 
-export type Category = 'sorting' | 'graph' | 'dp' | 'trees' | 'dsu' | 'search' | 'reference';
+export type Category = 'sorting' | 'graph' | 'dp' | 'trees' | 'dsu' | 'search' | 'engine' | 'reference';
 export type GraphTab = 'visualize' | 'input';
 
 export interface GraphSettings {
@@ -130,6 +131,33 @@ export const DEFAULT_SEARCH_SETTINGS: SearchSettings = {
   textGen: 'prose', textN: 300, textSeed: 1, pattern: null, speed: 5, tab: 'visualize',
 };
 
+export type EngineView = 'try' | 'index' | 'intersect' | 'bm25' | 'pagerank' | 'autocomplete' | 'typo' | 'documents';
+export const ENGINE_VIEWS: { id: EngineView; name: string }[] = [
+  { id: 'try', name: 'Try the search engine' },
+  { id: 'index', name: '1 \u00b7 Inverted index' },
+  { id: 'intersect', name: '2 \u00b7 Posting-list intersection' },
+  { id: 'bm25', name: '3 \u00b7 BM25 ranking' },
+  { id: 'pagerank', name: '4 \u00b7 PageRank' },
+  { id: 'autocomplete', name: '5 \u00b7 Autocomplete (trie)' },
+  { id: 'typo', name: '6 \u00b7 Typo tolerance' },
+  { id: 'documents', name: 'Edit the documents' },
+];
+export interface EngineSettings {
+  view: EngineView;
+  query: string;
+  k1: number; b: number;
+  damping: number;
+  prWeight: number;
+  prefix: string;
+  typoWord: string;
+  speed: number;
+}
+/** `corpus` is the edited source, or null for the built-in pages. */
+export interface EngineLabState { settings: EngineSettings; corpus: string | null }
+export const DEFAULT_ENGINE_SETTINGS: EngineSettings = {
+  view: 'try', query: 'shortest path graph', k1: 1.2, b: 0.75, damping: 0.85, prWeight: 0.2, prefix: 'se', typoWord: 'serch', speed: 5,
+};
+
 export type ReferenceView = 'cheatsheet' | 'quiz';
 export const REFERENCE_VIEWS: { id: ReferenceView; name: string }[] = [
   { id: 'cheatsheet', name: 'Complexity cheat sheet' },
@@ -156,6 +184,7 @@ export interface LabState {
   category: Category;
   reference: ReferenceLabState;
   search: SearchLabState;
+  engine: EngineLabState;
   dsu: DSULabState;
   trees: TreeLabState;
   graph: GraphLabState;
@@ -173,7 +202,7 @@ const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInt
 
 /** Load everything, discarding anything stale or malformed (e.g. an algorithm that no longer exists). */
 export async function loadLab(): Promise<LabState> {
-  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp, us, uc, up, rs, ss, sc, sp, qs] = await Promise.all([
+  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp, us, uc, up, rs, ss, sc, sp, es, ec, qs] = await Promise.all([
     storageAvailable(),
     load<Partial<Settings>>('settings'),
     load<CustomInput>('custom'),
@@ -196,6 +225,8 @@ export async function loadLab(): Promise<LabState> {
     load<Partial<SearchSettings>>('search-settings'),
     load<SearchCustom>('search-custom'),
     load<Playback>('search-playback'),
+    load<Partial<EngineSettings>>('engine-settings'),
+    load<string>('engine-corpus'),
     load<QuizStats>('quiz-stats'),
   ]);
 
@@ -223,14 +254,34 @@ export async function loadLab(): Promise<LabState> {
     if (bench.status === 'running') bench.status = 'interrupted';
   }
 
-  const known: Category[] = ['graph', 'dp', 'trees', 'dsu', 'search', 'reference'];
+  const known: Category[] = ['graph', 'dp', 'trees', 'dsu', 'search', 'engine', 'reference'];
   const category: Category = known.includes(lab?.category as Category) ? (lab!.category as Category) : 'sorting';
   return {
     persistent, category, settings, custom, playback, bench,
     graph: loadGraphState(gs, gc, gp), dp: loadDPState(ds, dc, dpb), trees: loadTreeState(ts, tc, tp), dsu: loadDSUState(us, uc, up),
     reference: loadReferenceState(rs, qs),
     search: loadSearchState(ss, sc, sp),
+    engine: loadEngineState(es, ec),
   };
+}
+
+function loadEngineState(s: Partial<EngineSettings> | undefined, corpus: string | undefined): EngineLabState {
+  const settings: EngineSettings = { ...DEFAULT_ENGINE_SETTINGS };
+  const num = (x: unknown, lo: number, hi: number) => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
+  const str = (x: unknown, max: number) => typeof x === 'string' && x.length <= max;
+  if (s) {
+    if (ENGINE_VIEWS.some((v) => v.id === s.view)) settings.view = s.view!;
+    if (str(s.query, 200)) settings.query = s.query!;
+    if (num(s.k1, 0, 3)) settings.k1 = s.k1!;
+    if (num(s.b, 0, 1)) settings.b = s.b!;
+    if (num(s.damping, 0, 0.95)) settings.damping = s.damping!;
+    if (num(s.prWeight, 0, 1)) settings.prWeight = s.prWeight!;
+    if (str(s.prefix, 40)) settings.prefix = s.prefix!;
+    if (str(s.typoWord, 40)) settings.typoWord = s.typoWord!;
+    if (typeof s.speed === 'number' && s.speed > 0) settings.speed = s.speed;
+  }
+  const ok = typeof corpus === 'string' && parseCorpus(corpus).ok;
+  return { settings, corpus: ok ? corpus! : null };
 }
 
 function loadSearchState(s: Partial<SearchSettings> | undefined, c: SearchCustom | undefined, p: Playback | undefined): SearchLabState {
