@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml)
 
-Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming, tree data structures, disjoint sets and searching. Then revise for interviews with a complexity cheat sheet and a quiz built from it.
+Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming, tree data structures, disjoint sets and searching, see how a search engine puts those pieces together. Then revise for interviews with a complexity cheat sheet and a quiz built from it.
 
 ## Run it
 
@@ -117,6 +117,33 @@ two-letter texts, that KMP never compares more than 2n times, that the prefix ta
 definition, that the comparison counts hit the textbook worst cases exactly, and that binary search
 variants stay within ⌈log₂(n + 1)⌉ comparisons with the answer always inside the live range.
 
+## How a search engine works
+
+A mini search engine over 16 short, linked pages about this lab's own topics. The pages are
+editable: change them, add your own, and everything is rebuilt. These are the core ideas, not a
+real engine; the views say what real ones add.
+
+- **Try the search engine**: a search box with trie autocomplete (<kbd>Tab</kbd> accepts),
+  "did you mean" typo fixes, ranked results with highlighted snippets, and a "why?" breakdown of
+  each score. A strip shows what happened to your query; each stage opens its own view.
+- **1 · Inverted index**: step through every word of every page: stop words skipped, words stemmed
+  into terms, posting lists growing.
+- **2 · Posting-list intersection**: the two-pointer merge, shortest list first, stopping early
+  when the result is empty.
+- **3 · BM25 ranking**: per-term counts, rarity (idf) and contributions for every matching page,
+  with k1 and b sliders and a chart of how repeats saturate.
+- **4 · PageRank**: power iteration on the link graph (drawn by the graph lab's view), with ranks
+  as percentages and a damping slider.
+- **5 · Autocomplete (trie)**: the trie drawn by the tree lab's view, with the typed path and the
+  most frequent completions.
+- **6 · Typo tolerance**: nearby terms within 1–2 edits, how many were skipped by the length
+  bound, and the edit-distance table from the DP lab with the cheapest path.
+
+Tests check posting lists against brute-force counts, that replaying the build log rebuilds the
+index, intersection against set intersection (shortest first, bounded cost), BM25 against the
+formula by hand, PageRank (sums to 1, converges, known graphs), trie completions against a
+brute-force filter, that length pruning never loses a typo candidate, and the whole pipeline.
+
 ## Interview prep: cheat sheet and quiz
 
 **Complexity cheat sheet.** Best, average and worst time and extra space for 48 data structures and
@@ -132,7 +159,7 @@ Search with <kbd>/</kbd> (`stable` finds the stable sorts), filter by group, and
   the lab doesn't count the heap's internal sift steps).
 
 **Quiz.** About 140 questions: generated from the cheat sheet (so they can never disagree with it)
-plus 22 concept questions with explanations (master theorem, amortized vs average, why Dijkstra
+plus 26 concept questions with explanations (master theorem, amortized vs average, why Dijkstra
 fails on negative edges…). Multiple choice (keys <kbd>1</kbd>–<kbd>4</kbd>, <kbd>Enter</kbd>) or
 flashcards (<kbd>Space</kbd> to flip). Questions you miss come up more often, and progress is saved
 in the browser. Wrong answers are always the same "shape" as the right one, and equivalent bounds

@@ -15,6 +15,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are tags on `m
   Rabin–Karp text search with step-by-step comparisons, KMP's prefix table, Horspool's shift table,
   rolling hashes, a compare tab and worst-case inputs for each (#4). The cheat sheet links to them
   and measures their growth.
+- How a search engine works: a mini engine over editable, linked pages, with an inverted index,
+  posting-list intersection, BM25, PageRank (graph view), trie autocomplete (tree view) and typo
+  tolerance (DP table), each stage stepped through in its own view (#5).
 
 ### Changed
 - The tree view takes any scene builder, so forests and trees share the animation code.

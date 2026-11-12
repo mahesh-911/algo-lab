@@ -103,7 +103,7 @@ export const ENTRIES: Entry[] = [
     gotcha: 'Building a heap from n items is O(n), not O(n log n). Searching for an arbitrary value is O(n).',
   }),
   ds({
-    id: 'trie', name: 'Trie (prefix tree)', space: 'O(total characters)',
+    id: 'trie', name: 'Trie (prefix tree)', space: 'O(total characters)', lab: { category: 'engine', id: 'autocomplete' },
     ops: [{ op: 'Search a word', cost: 'O(L)' }, { op: 'Insert a word', cost: 'O(L)' }, { op: 'All words with a prefix', cost: 'O(L + matches)' }],
     when: 'Prefix queries: autocomplete, spell checking, word games, IP routing.',
     gotcha: 'Cost depends on word length L, not on how many words are stored. Memory heavy: one child pointer per character per node.',

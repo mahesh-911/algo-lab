@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Category, LabState, ReferenceView } from './persist/labState';
+import type { Category, EngineView, LabState, ReferenceView } from './persist/labState';
 import { clearAll, flushPending, save } from './persist/store';
 import { DPLab } from './ui/dp/DPLab';
 import { GraphLab } from './ui/graph/GraphLab';
@@ -7,6 +7,7 @@ import { Sidebar } from './ui/Sidebar';
 import { SortingLab } from './ui/SortingLab';
 import { TreeLab } from './ui/tree/TreeLab';
 import { DSULab } from './ui/dsu/DSULab';
+import { EngineLab } from './ui/engine/EngineLab';
 import { SearchLab } from './ui/search/SearchLab';
 import { ReferenceLab } from './ui/reference/ReferenceLab';
 
@@ -23,6 +24,7 @@ export default function App({ initial }: { initial: LabState }) {
     trees: initial.trees.settings.algorithmId,
     dsu: initial.dsu.settings.algorithmId,
     search: initial.search.settings.algorithmId,
+    engine: initial.engine.settings.view,
     reference: initial.reference.settings.view,
   });
 
@@ -64,6 +66,10 @@ export default function App({ initial }: { initial: LabState }) {
       </div>
       <div hidden={category !== 'search'}>
         <SearchLab initial={initial.search} active={category === 'search'} algorithmId={selected.search} sidebar={sidebar} headerActions={headerActions} />
+      </div>
+      <div hidden={category !== 'engine'}>
+        <EngineLab initial={initial.engine} active={category === 'engine'} view={selected.engine as EngineView}
+          sidebar={sidebar} headerActions={headerActions} onSelect={onSelect} />
       </div>
       <div hidden={category !== 'reference'}>
         <ReferenceLab initial={initial.reference} active={category === 'reference'} view={selected.reference as ReferenceView}
