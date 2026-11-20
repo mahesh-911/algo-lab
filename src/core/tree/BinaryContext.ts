@@ -9,6 +9,8 @@ export type Side = 0 | 1; // 0 = left child, 1 = right child
  * `parent = -1` means the root pointer.
  */
 export interface BinaryCtx {
+  /** The pseudocode line the next steps come from. */
+  line(n: number): void;
   root(): number;
   key(n: number): number;
   left(n: number): number;
@@ -54,6 +56,7 @@ export function createBinaryCtx(rec: Recorder): BinaryCtx {
   const recompute = (n: number) => { const v = 1 + Math.max(h(s[LEFT][n]), h(s[RIGHT][n])); if (s[HEIGHT][n] !== v) rec.write(HEIGHT, n, v); };
 
   return {
+    line: (n: number) => rec.line(n),
     root: () => s[META][M_ROOT],
     key: (n) => s[KEY][n],
     left: (n) => s[LEFT][n],

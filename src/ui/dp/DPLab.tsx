@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { WithPseudocode } from '../Pseudocode';
 import { generatorsFor } from '../../core/dp/generators';
 import { getDPAlgorithm } from '../../core/dp/DPRunner';
 import type { DPKind } from '../../core/dp/types';
@@ -89,9 +90,11 @@ export function DPLab({ initial, active, algorithmId, sidebar, headerActions }: 
         {tabButton('input', 'Custom input')}
       </div>
       <div className="panel" hidden={tab !== 'visualize'}>
-        <DPView frame={{ shape: trace.shape, state: frame?.state ?? null, event: frame?.event, showVisits: algo.showVisits ?? false }} />
-        {trace.status === 'error' && <p className="error overlay">{trace.error}</p>}
-        {showPreparing && <p className="note overlay">Preparing run…</p>}
+        <WithPseudocode code={algo.pseudocode} line={frame?.event?.line ?? -1}>
+          <DPView frame={{ shape: trace.shape, state: frame?.state ?? null, event: frame?.event, showVisits: algo.showVisits ?? false }} />
+          {trace.status === 'error' && <p className="error overlay">{trace.error}</p>}
+          {showPreparing && <p className="note overlay">Preparing run…</p>}
+        </WithPseudocode>
       </div>
       <div className="panel" hidden={tab !== 'input'}>
         <DPInputPanel key={kind} algo={algo} current={kindCustom} onUse={useCustom} />

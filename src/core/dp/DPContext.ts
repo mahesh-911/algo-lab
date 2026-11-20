@@ -7,6 +7,8 @@ import { ANSWER, DEV, EMPTY, FILLED, M_CURRENT, M_DEP, M_NONE, MARK, ON_PATH, ST
  * subproblem is visible and counted.
  */
 export interface DPCtx {
+  /** The pseudocode line the next steps come from. */
+  line(n: number): void;
   readonly rows: number;
   readonly cols: number;
   /** Start computing cell (r, c). In recursive algorithms this is one call. */
@@ -39,6 +41,7 @@ export function createDPCtx(t: TableShape, rec: Recorder): DPCtx {
   const bump = (i: number) => rec.write(VISITS, i, s[VISITS][i] + 1);
 
   return {
+    line: (n: number) => rec.line(n),
     rows: t.rows,
     cols: t.cols,
     call(r, c) {

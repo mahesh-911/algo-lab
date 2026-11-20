@@ -36,5 +36,7 @@ git push -u origin feature/union-find
 - Correctness tests, compared against an independent reference implementation where possible,
   and invariants checked at every step (see `tests/`). Make sure a deliberately broken version fails them.
 - Every visual step is a valid state: make each structural change a single event.
+- New algorithms come with pseudocode, and `ctx.line(...)` marks before each operation. `tests/pseudocode.test.ts`
+  must reach every step line; add an input that takes the missing branch rather than marking the line `_`.
 - Checked in the browser, including a large input and dark mode.
 - README and CHANGELOG updated.

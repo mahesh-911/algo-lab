@@ -3,6 +3,8 @@ import { D_CHANGED, D_CURRENT, D_NONE, D_PATH, D_ROOT, DEV, DM_OP, DM_RESULT, DM
 
 /** Union-find primitives: every pointer change is one event, so each replay frame is a valid forest. */
 export interface DSUCtx {
+  /** The pseudocode line the next steps come from. */
+  line(n: number): void;
   readonly n: number;
   parent(x: number): number;
   rank(x: number): number;
@@ -28,6 +30,7 @@ export function createDSUCtx(rec: Recorder, n: number): DSUCtx {
     current = x;
   };
   return {
+    line: (n: number) => rec.line(n),
     n,
     parent: (x) => s[PARENT][x],
     rank: (x) => s[RANK][x],

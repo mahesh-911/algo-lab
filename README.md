@@ -13,6 +13,31 @@ Implement, run, step through, inspect and benchmark algorithms: sorting, graphs,
 
 Stack: Vite, React 18, TypeScript (strict), Canvas 2D, Web Worker, Vitest, fast-check. Nothing else.
 
+## Pseudocode beside every algorithm
+
+Every lab shows the algorithm's pseudocode next to the visualization, with the line the current
+step came from highlighted as you step, play or scrub. **Hide** tucks it away in every lab at once
+(the choice is saved), and **Show pseudocode** brings it back.
+
+The highlight is exact, not guessed from the kind of step. Each algorithm declares its pseudocode
+next to its code and marks the line before each operation:
+
+```ts
+const { code, L } = pseudo({
+  _outer: 'for end ← n − 1 down to 1',   // "_" = context only, never carries a step
+  cmp:    '  if a[i] > a[i + 1]',
+  swap:   '    swap a[i], a[i + 1]',
+});
+…
+ctx.line(L.cmp);
+if (ctx.compare(i, i + 1) > 0) { ctx.line(L.swap); ctx.swap(i, i + 1); }
+```
+
+The recorder stores the current line with every step. When only counting or timing, `line()` is
+an empty call, so benchmarks aren't affected. A test runs every algorithm on a spread of inputs
+and checks both directions: every step comes from a step line, and every step line is reached.
+Because of that, a forgotten `ctx.line(…)` fails the build: its line is never reached.
+
 ## Using your own numbers
 
 Open the **Custom input** tab and paste numbers in any common format: `5 3 8 1`, `5,3,8,1`,
@@ -192,8 +217,10 @@ in the browser. Wrong answers are always the same "shape" as the right one, and 
 
 1. Create `src/algorithms/sorting/foo.ts` exporting a `SortAlgorithm`.
 2. Add it to `SORTING_ALGORITHMS` in `index.ts`.
-3. `npm test` — it's automatically tested against every generator, property tests,
-   replay consistency, aux accounting, and stability (if `stable: true`).
+3. Give it `pseudocode` (see "Pseudocode beside every algorithm") and call `ctx.line(L.…)` before
+   each operation.
+4. `npm test` — it's automatically tested against every generator, property tests,
+   replay consistency, aux accounting, stability (if `stable: true`), and pseudocode coverage.
 
 ## The generic engine (graphs and DP)
 

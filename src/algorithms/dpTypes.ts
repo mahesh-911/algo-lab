@@ -1,7 +1,10 @@
+import type { Pseudocode } from '../pseudocode/pseudo';
 import type { DPCtx } from '../core/dp/DPContext';
 import type { DPInput, DPKind, TableShape } from '../core/dp/types';
 
 export interface DPAlgorithm<K extends DPKind = DPKind> {
+  /** Shown beside the visualization; `run` marks which line each step comes from. */
+  pseudocode: Pseudocode;
   id: string;
   name: string;
   purpose: string;

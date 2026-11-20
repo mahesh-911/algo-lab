@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { WithPseudocode } from '../Pseudocode';
 import { formatDSUOp, type DSUWorkload } from '../../core/dsu/ops';
 import { getDSUVariant } from '../../core/dsu/DSURunner';
 import type { DSUOp } from '../../core/dsu/types';
@@ -95,9 +96,11 @@ export function DSULab({ initial, active, algorithmId, sidebar, headerActions }:
         {tabButton('input', 'Custom operations')}
       </div>
       <div className="panel" hidden={tab !== 'visualize'}>
-        <TreeView build={build} state={frame?.state ?? null} cursor={player.cursor} tweenMs={tweenMs} label="Union-find forest: each element points to its parent" />
-        {trace.status === 'error' && <p className="error overlay">{trace.error}</p>}
-        {showPreparing && <p className="note overlay">Preparing run…</p>}
+        <WithPseudocode code={variant.pseudocode} line={frame?.event?.line ?? -1}>
+          <TreeView build={build} state={frame?.state ?? null} cursor={player.cursor} tweenMs={tweenMs} label="Union-find forest: each element points to its parent" />
+          {trace.status === 'error' && <p className="error overlay">{trace.error}</p>}
+          {showPreparing && <p className="note overlay">Preparing run…</p>}
+        </WithPseudocode>
       </div>
       <div className="panel" hidden={tab !== 'compare'}><DSUComparePanel state={compare} /></div>
       <div className="panel" hidden={tab !== 'input'}>

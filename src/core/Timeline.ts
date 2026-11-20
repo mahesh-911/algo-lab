@@ -13,6 +13,7 @@ export interface Frame {
   values: ArrayLike<number>;   // array state after `cursor` steps (do not mutate)
   metrics: Metrics;            // cumulative metrics up to cursor
   last: Step<number> | undefined;
+  line: number;                // pseudocode line of the last step (−1 = none)
 }
 
 const METRIC_KEYS = ['steps', 'comparisons', 'swaps', 'writes', 'auxCurrent', 'auxPeak'] as const;
@@ -79,6 +80,6 @@ export class Timeline {
     }
     snap.cursor = cursor;
     this.cache = snap;
-    return { cursor, values: snap.values, metrics: { ...snap.metrics }, last: cursor > 0 ? this.tape.get(cursor - 1) : undefined };
+    return { cursor, values: snap.values, metrics: { ...snap.metrics }, last: cursor > 0 ? this.tape.get(cursor - 1) : undefined, line: this.tape.lineAt(cursor - 1) };
   }
 }
