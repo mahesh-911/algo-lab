@@ -142,3 +142,23 @@ describe('scale and edge cases', () => {
     expect(generateInput('random', 100, 1)).not.toEqual(generateInput('random', 100, 2));
   });
 });
+
+describe('quick sort partitions always make progress', () => {
+  it('every partition splits its range into two strictly smaller parts (no range is worked on twice)', async () => {
+    const { traceToTape } = await import('../src/core/Runner');
+    const { StepTape } = await import('../src/core/StepTape');
+    const { getSort } = await import('../src/core/registry');
+    const { generateInput, GENERATORS } = await import('../src/core/generators');
+    for (const id of ['quick', 'quick-middle']) for (const g of GENERATORS) for (const n of [2, 3, 17, 200]) for (const seed of [1, 2, 3]) {
+      const tape = new StepTape(traceToTape(getSort(id), generateInput(g.id, n, seed)).tape);
+      const seen = new Set<string>();
+      for (let k = 0; k < tape.length; k++) {
+        const s = tape.get(k);
+        if (s.type !== 'range') continue;
+        const key = `${s.lo},${s.hi}`;
+        expect(seen.has(key), `${id} ${g.id} n=${n} seed=${seed}: range ${key} partitioned twice`).toBe(false);
+        seen.add(key);
+      }
+    }
+  });
+});

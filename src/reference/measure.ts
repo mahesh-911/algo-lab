@@ -15,13 +15,15 @@ import { C_HOPS } from '../core/dsu/types';
 import { generateArray, generateText } from '../core/search/inputs';
 import { countSearch, getSearchAlgorithm } from '../core/search/SearchRunner';
 import { C_CMP, C_HASH, type SearchInput } from '../core/search/types';
+import { countDC, getDCAlgorithm } from '../core/dc/DCRunner';
+import { generateMatrices, generateNumbers, generatePoints } from '../core/dc/inputs';
 
 /**
  * "Measure growth": run the lab's counting mode at a few sizes and see which growth rate fits.
  * Counting operations rather than timing them makes the result exact and repeatable.
  */
 
-export type GrowthId = '1' | 'log n' | 'n' | 'n log n' | 'n²' | 'n³' | 'φⁿ';
+export type GrowthId = '1' | 'log n' | 'n' | 'n log n' | 'n^1.585' | 'n²' | 'n^2.807' | 'n³' | 'φⁿ';
 
 export interface GrowthClass { id: GrowthId; label: string; f: (n: number) => number }
 export const GROWTH: GrowthClass[] = [
@@ -29,7 +31,9 @@ export const GROWTH: GrowthClass[] = [
   { id: 'log n', label: 'O(log n)', f: (n) => Math.log2(n) },
   { id: 'n', label: 'O(n)', f: (n) => n },
   { id: 'n log n', label: 'O(n log n)', f: (n) => n * Math.log2(n) },
+  { id: 'n^1.585', label: 'O(n^1.585)', f: (n) => n ** Math.log2(3) },
   { id: 'n²', label: 'O(n²)', f: (n) => n * n },
+  { id: 'n^2.807', label: 'O(n^2.807)', f: (n) => n ** Math.log2(7) },
   { id: 'n³', label: 'O(n³)', f: (n) => n * n * n },
   { id: 'φⁿ', label: 'O(φⁿ)', f: (n) => 1.618033988749895 ** n },
 ];
@@ -135,6 +139,19 @@ export const MEASUREMENTS: MeasureSpec[] = [
     id: 'rabin-karp-dna', entryId: 'rabin-karp', label: 'Random DNA', input: 'random ACGT text, 8-letter pattern', counted: 'hash updates',
     sizes: TEXT_SIZES, expected: 'n', run: searchWork('rabin-karp', textOf('dna'), C_HASH),
     note: 'One rolling-hash update per alignment; with the pattern length fixed, O(n + m) is linear in n.',
+  },
+  {
+    id: 'karatsuba-digits', entryId: 'karatsuba', label: 'Random n-digit numbers', input: 'two random n-digit numbers', counted: 'single-digit multiplications',
+    sizes: [8, 16, 32, 64], expected: 'n^1.585', run: (n) => countDC(getDCAlgorithm('karatsuba'), generateNumbers('random', n, SEED)).muls,
+  },
+  {
+    id: 'strassen-muls', entryId: 'strassen', label: 'Random matrices, recursing down to 1×1', input: 'two random n×n matrices', counted: 'scalar multiplications',
+    sizes: [2, 4, 8, 16], expected: 'n^2.807', run: (n) => countDC(getDCAlgorithm('strassen'), generateMatrices('digits', n, 1, SEED)).muls,
+  },
+  {
+    id: 'closest-uniform', entryId: 'closest-pair', label: 'Uniform random points', input: 'n random points in a square', counted: 'distances computed',
+    sizes: [50, 100, 200, 400], expected: 'n', run: (n) => countDC(getDCAlgorithm('closest-pair'), generatePoints('uniform', n, SEED)).dists,
+    note: 'Distance computations grow about linearly: a few per point. The n log n comes from splitting and merging the points by y, which isn\u2019t counted here.',
   },
   {
     id: 'bfs-sparse', entryId: 'bfs', label: 'Sparse random graph', input: 'connected graph with about 1.5 edges per node', counted: GRAPH_COUNTED,

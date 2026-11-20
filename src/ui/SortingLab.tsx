@@ -4,6 +4,10 @@ import { getSort } from '../core/registry';
 import { CUSTOM_ID, type CustomInput, type LabState, type Settings, type Tab } from '../persist/labState';
 import { save, saveSoon } from '../persist/store';
 import { ArrayView } from '../viz/ArrayView';
+import { CanvasView } from '../viz/CanvasView';
+import { layoutTree, recursionRenderer, type RecursionFrame } from '../viz/dc/RecursionTree';
+import { sortCallStatus, sortCurrentCall, sortRecursion } from '../viz/sortRecursion';
+import { useCanvasTheme } from '../viz/useCanvasTheme';
 import type { TraceSource } from '../viz/traceJob';
 import { usePlayer } from '../viz/usePlayer';
 import { useTrace } from '../viz/useTrace';
@@ -57,6 +61,13 @@ export function SortingLab({ initial, active, algorithmId, sidebar, headerAction
   const player = usePlayer(ready ? trace.timeline.length : 0, trace, initial.settings.speed, startAt);
   const frame = ready ? trace.timeline.frameAt(player.cursor) : null;
   const done = ready && player.cursor >= trace.timeline.length;
+  // merge and quick sort can also show their recursion tree, rebuilt from the ranges they announce
+  const recursive = ['merge', 'quick', 'quick-middle'].includes(algorithmId);
+  const [view, setView] = useState<'bars' | 'tree'>('bars');
+  const showTree = recursive && view === 'tree';
+  const theme = useCanvasTheme();
+  const tree = useMemo(() => (ready && recursive ? sortRecursion(trace.tape) : null), [ready, recursive, trace]);
+  const treeLayout = useMemo(() => (tree ? layoutTree(tree.nodes) : null), [tree]);
   const showPreparing = useDelayed(trace.status === 'loading', 200);
   const { pause } = player;
   useEffect(() => { if (!active) pause(); }, [active, pause]);
@@ -85,6 +96,12 @@ export function SortingLab({ initial, active, algorithmId, sidebar, headerAction
         {tabButton('visualize', 'Visualize')}
         {tabButton('input', 'Custom input')}
         {tabButton('benchmark', 'Benchmark')}
+        {recursive && tab === 'visualize' && (
+          <span className="view-toggle" role="group" aria-label="View">
+            <button className={view === 'bars' ? 'chip active' : 'chip'} aria-pressed={view === 'bars'} onClick={() => setView('bars')}>Bars</button>
+            <button className={view === 'tree' ? 'chip active' : 'chip'} aria-pressed={view === 'tree'} onClick={() => setView('tree')}>Recursion tree</button>
+          </span>
+        )}
       </div>
       {/* Panels stay mounted so pasted text and benchmark runs survive tab switches. */}
       <div className="panel" hidden={tab !== 'visualize'}>
@@ -92,7 +109,10 @@ export function SortingLab({ initial, active, algorithmId, sidebar, headerAction
           {trace.status === 'error'
             ? <p className="error">{trace.error}</p>
             : <>
-                <ArrayView frame={{ values: frame?.values ?? EMPTY, last: frame?.last, done }} />
+                {showTree && tree && treeLayout
+                  ? <CanvasView<RecursionFrame> renderer={recursionRenderer} label="Recursion tree: one box per sub-array the sort works on"
+                      frame={{ nodes: tree.nodes, layout: treeLayout, theme, current: sortCurrentCall(tree, player.cursor), status: (i) => sortCallStatus(tree, i, player.cursor) }} />
+                  : <ArrayView frame={{ values: frame?.values ?? EMPTY, last: frame?.last, done }} />}
                 {showPreparing && <p className="note overlay">Preparing run…</p>}
               </>}
         </WithPseudocode>

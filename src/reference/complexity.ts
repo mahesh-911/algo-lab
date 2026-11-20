@@ -5,8 +5,8 @@ import type { Category } from '../persist/labState';
  * growth measurements. Costs are Big-O; `worst` is given only when it differs.
  */
 
-export type Group = 'Data structures' | 'Sorting' | 'Searching' | 'Graphs' | 'Dynamic programming';
-export const GROUPS: Group[] = ['Data structures', 'Sorting', 'Searching', 'Graphs', 'Dynamic programming'];
+export type Group = 'Data structures' | 'Sorting' | 'Searching' | 'Graphs' | 'Dynamic programming' | 'Divide and conquer';
+export const GROUPS: Group[] = ['Data structures', 'Sorting', 'Searching', 'Graphs', 'Dynamic programming', 'Divide and conquer'];
 
 export interface LabLink { category: Category; id: string }
 
@@ -327,6 +327,26 @@ export const ENTRIES: Entry[] = [
     lab: { category: 'dp', id: 'coins' },
     when: 'Fewest items that add up to a target, with unlimited supply of each.',
     gotcha: 'Greedy (biggest coin first) fails for coins like 1, 3, 4 and amount 6: greedy uses 3 coins, the optimum is 2.',
+  }),
+
+  // ---------------- Divide and conquer ----------------
+  algo('Divide and conquer', {
+    id: 'karatsuba', name: 'Karatsuba multiplication', best: 'O(n^1.585)', avg: 'O(n^1.585)', worst: 'O(n^1.585)', space: 'O(n)',
+    lab: { category: 'dc', id: 'karatsuba' },
+    when: 'Multiplying very large integers (cryptography, arbitrary-precision libraries), above a cutoff of a few dozen machine words.',
+    gotcha: 'Three half-size products instead of four: T(n) = 3T(n/2) + O(n) gives n^log₂3. Below the cutoff, long multiplication is faster in practice.',
+  }),
+  algo('Divide and conquer', {
+    id: 'strassen', name: 'Strassen matrix multiplication', best: 'O(n^2.807)', avg: 'O(n^2.807)', worst: 'O(n^2.807)', space: 'O(n²)',
+    lab: { category: 'dc', id: 'strassen' },
+    when: 'Very large dense matrices where multiplications dominate; rarely used in practice because of its overhead and weaker numerical stability.',
+    gotcha: 'Seven half-size products instead of eight: T(n) = 7T(n/2) + O(n²) gives n^log₂7. It needs 18 matrix additions per level instead of 4.',
+  }),
+  algo('Divide and conquer', {
+    id: 'closest-pair', name: 'Closest pair of points', best: 'O(n log n)', avg: 'O(n log n)', worst: 'O(n log n)', space: 'O(n)',
+    lab: { category: 'dc', id: 'closest-pair' },
+    when: 'Nearest neighbours in the plane, collision checks, clustering seeds.',
+    gotcha: 'Each strip point only needs checking against at most 7 points above it (sorted by y): that bound keeps the combine step linear.',
   }),
 ];
 

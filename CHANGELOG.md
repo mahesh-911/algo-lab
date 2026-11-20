@@ -21,6 +21,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are tags on `m
 - Pseudocode beside the visualization in every lab, with the exact line of the current step
   highlighted. Algorithms mark their own lines, and a test checks that every step maps to a line and
   every line is reached (#6).
+- Divide and conquer: Karatsuba, Strassen and closest pair, each with a recursion tree, a picture of
+  the current call, pseudocode and an in-browser benchmark that reports crossover sizes. Merge and
+  quick sort gain a recursion-tree view. Cheat sheet, growth measurements and quiz cover them (#9).
+
+### Fixed
+
+- Quick sort (random pivot) could pick the last element as pivot, so a partition made no progress
+  and the same range was partitioned again. Pivots now come from lo..hi − 1.
 
 ### Changed
 - The tree view takes any scene builder, so forests and trees share the animation code.
