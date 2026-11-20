@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml)
 
-Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming, tree data structures, disjoint sets and searching, see how a search engine puts those pieces together. Then revise for interviews with a complexity cheat sheet and a quiz built from it.
+Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming, tree data structures, disjoint sets, divide and conquer and searching, see how a search engine puts those pieces together. Then revise for interviews with a complexity cheat sheet and a quiz built from it.
 
 ## Run it
 
@@ -117,6 +117,33 @@ Operations: `union a b`, `find a`, `connected a b` (or `u`, `f`, `c`), plus `ele
 count. Tests check, after every operation, that the sets match a simple reference, that ranks only
 increase upward and height stays ≤ log₂ n with union by rank, and that a find leaves its whole path
 pointing at the root.
+
+## Divide and conquer
+
+Three classics, each with its recursion tree, a picture of what one call works on, and a benchmark
+that finds where the clever method actually starts to win.
+
+- **Karatsuba multiplication**: three half-size products instead of four. The recursion tree shows
+  every call as x × y and its result; the inspector shows the split (x₁, x₀, y₁, y₀) and z₂, z₀, z₁.
+  Uneven numbers and all-nines inputs show the extra digit that x₁ + x₀ can carry.
+- **Strassen matrix multiplication**: seven half-size products instead of eight. Switch between the
+  current call's actual matrices (quadrants coloured) and the 7-way recursion tree, and choose
+  where it stops recursing and multiplies directly.
+- **Closest pair of points**: the dividing line, the strip of width 2δ, each distance checked and the
+  best pair so far. A narrow-column input puts nearly every point in the strip, yet each point still
+  checks at most 7 neighbours.
+
+**Benchmark** times the uninstrumented versions in your browser (long multiplication vs Karatsuba
+up to 2,048 digits; naive vs blocked vs Strassen up to 512×512; brute force vs divide and conquer
+up to 5,000 points) and reports each crossover: the size from which one method keeps winning at
+every larger size, by at least 10% for times. Expect honest results: in JavaScript, Strassen needs
+fewer multiplications from 128×128 but only wins on time around 512×512, and Karatsuba all the way
+down to single digits never beats long multiplication; with a cutoff it does.
+
+The recursion-tree view is reusable: **Merge sort** and **Quick sort** in the Sorting lab get a
+Bars / Recursion tree switch, rebuilt from the sub-arrays they work on. Building it found a real
+quick sort inefficiency: a random pivot could be the last element, making Hoare partition return
+without splitting; pivots now come from lo..hi − 1, with a test that no range is partitioned twice.
 
 ## Searching
 

@@ -15,6 +15,8 @@ import { listDSUVariants, traceDSU } from '../src/core/dsu/DSURunner';
 import { ARRAY_GENERATORS, generateArray, generateText, pickTarget, TEXT_GENERATORS } from '../src/core/search/inputs';
 import { listSearchAlgorithms, traceSearch } from '../src/core/search/SearchRunner';
 import type { Pseudocode } from '../src/pseudocode/pseudo';
+import { generateMatrices, generateNumbers, generatePoints, NUMBER_GENERATORS, POINT_GENERATORS } from '../src/core/dc/inputs';
+import { listDCAlgorithms, traceDC } from '../src/core/dc/DCRunner';
 
 /**
  * The contract between an algorithm and its pseudocode, checked over a spread of inputs:
@@ -110,6 +112,17 @@ describe('pseudocode covers every algorithm', () => {
         yield traceSearch(algo, { kind: 'text', text: 'abcabcab', pattern: 'abcab' }).tape.line;
         yield traceSearch(algo, { kind: 'text', text: 'the cat sat on the mat with the hat', pattern: 'the' }).tape.line; // Rabin–Karp spurious hits need luck
       }
+    }
+    checkCoverage(name, algo.pseudocode, runs());
+  });
+});
+
+describe('divide and conquer', () => {
+  it.each(listDCAlgorithms().map((a) => [a.name, a] as const))('%s', (name, algo) => {
+    function* runs() {
+      if (algo.kind === 'numbers') for (const g of NUMBER_GENERATORS) for (const n of [1, 5, 12]) yield traceDC(algo, generateNumbers(g.id, n, 3)).tape.line;
+      if (algo.kind === 'matrices') for (const n of [2, 4, 8]) for (const leaf of [1, 2]) yield traceDC(algo, generateMatrices('signed', n, leaf, 4)).tape.line;
+      if (algo.kind === 'points') for (const g of POINT_GENERATORS) for (const n of [2, 3, 9, 80]) yield traceDC(algo, generatePoints(g.id, n, 6)).tape.line;
     }
     checkCoverage(name, algo.pseudocode, runs());
   });

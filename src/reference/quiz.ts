@@ -8,7 +8,7 @@ import { ENTRIES, type AlgoEntry, type DSEntry, type Entry, type Group } from '.
  */
 
 export type QuizGroup = Group | 'Concepts';
-export const QUIZ_GROUPS: QuizGroup[] = ['Data structures', 'Sorting', 'Searching', 'Graphs', 'Dynamic programming', 'Concepts'];
+export const QUIZ_GROUPS: QuizGroup[] = ['Data structures', 'Sorting', 'Searching', 'Graphs', 'Dynamic programming', 'Divide and conquer', 'Concepts'];
 
 export interface QuestionTemplate {
   id: string;
@@ -43,6 +43,7 @@ const POOLS: string[][] = [
   ['O(L)', 'O(L log n)', 'O(n · L)', 'O(L²)'],
   ['O(n · W)', 'O(n + W)', 'O(W)', 'O(n² · W)', 'O(n log W)'],
   ['O(A · c)', 'O(A + c)', 'O(A)', 'O(A² · c)', 'O(c log A)'],
+  ['O(n^1.585)', 'O(n^2.807)', 'O(n\u00b2)', 'O(n\u00b3)', 'O(n log\u00b2 n)'],
 ];
 
 // Values that are equivalent (or close enough to argue about) never appear as each other's distractors.
@@ -180,6 +181,12 @@ export const CONCEPT_QUESTIONS: QuestionTemplate[] = [
     'With probability 1 \u2212 d the surfer jumps anywhere. That jump makes the ranks well defined even with dead ends and closed loops, and makes power iteration converge.'),
   C('bm25-saturation', 'In BM25, what happens to a word\u2019s contribution as it repeats more in one document?', 'It keeps growing but levels off toward a limit (k1 + 1 times its idf)', ['It grows linearly with the count', 'Only the first occurrence counts', 'It shrinks, to punish keyword stuffing'],
     'tf\u00b7(k1 + 1)/(tf + k1\u00b7norm) saturates. Combined with idf (rare words matter more) and length normalisation, this is why BM25 beats raw word counts.'),
+  C('karatsuba-recurrence', 'Karatsuba multiplies two n-digit numbers with three half-size products. What does that give?', 'O(n^log₂3) ≈ O(n^1.585)', ['O(n log n)', 'O(n²)', 'O(n^1.5)'],
+    'T(n) = 3T(n/2) + O(n). The leaves dominate: 3^log₂n = n^log₂3. Four products would give back n².', 'karatsuba'),
+  C('strassen-tradeoff', 'Strassen saves one of eight half-size matrix products. What does it pay instead?', 'More matrix additions: 18 per level instead of 4', ['Extra memory only', 'Lower precision in every product', 'A random pivot'],
+    'Additions cost O(n²) per level and multiplications dominate asymptotically, so 7T(n/2) + O(n²) = O(n^2.807). The bigger constant is why it only wins above a crossover size.', 'strassen'),
+  C('closest-strip', 'In the closest-pair algorithm, why is the combine step linear?', 'Each point in the strip only needs comparing with at most 7 points above it', ['The strip always holds at most 7 points', 'Points are hashed into a grid', 'Only the two middle points are compared'],
+    'Inside a δ × 2δ box, points from the same half are at least δ apart, so only a few fit. The strip itself can hold all n points.', 'closest-pair'),
   C('log-base', 'Is O(log₂ n) different from O(log₁₀ n)?', 'No: logs of different bases differ by a constant factor', ['Yes: base 2 grows faster', 'Yes: base 10 grows faster', 'Only for n below 1000'],
     'log_a n = log_b n / log_b a, and Big-O ignores constant factors. That is why we just write O(log n).'),
 ];

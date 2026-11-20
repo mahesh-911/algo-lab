@@ -15,6 +15,9 @@ import { ARRAY_GENERATORS, TEXT_GENERATORS } from '../core/search/inputs';
 import { listSearchAlgorithms } from '../core/search/SearchRunner';
 import { MAX_ARRAY, MAX_PATTERN, MAX_TEXT } from '../core/search/types';
 import { parseCorpus } from '../searchEngine/corpus';
+import { LEAF_SIZES, MATRIX_GENERATORS, MATRIX_SIZES, NUMBER_GENERATORS, POINT_GENERATORS } from '../core/dc/inputs';
+import { listDCAlgorithms } from '../core/dc/DCRunner';
+import { MAX_DIGITS, MAX_POINTS } from '../core/dc/types';
 import { entryById, GROUPS, type Group } from '../reference/complexity';
 import { QUIZ_GROUPS, type QuizGroup, type QuizStats } from '../reference/quiz';
 import type { BenchRow } from '../bench/protocol';
@@ -51,7 +54,7 @@ export interface BenchSaved {
   request?: { ns: number[]; generatorIds: string[]; algorithmIds: string[]; seed: number; repeats: number; customVersion?: number };
 }
 
-export type Category = 'sorting' | 'graph' | 'dp' | 'trees' | 'dsu' | 'search' | 'engine' | 'reference';
+export type Category = 'sorting' | 'graph' | 'dp' | 'trees' | 'dsu' | 'dc' | 'search' | 'engine' | 'reference';
 export type GraphTab = 'visualize' | 'input';
 
 export interface GraphSettings {
@@ -131,6 +134,25 @@ export const DEFAULT_SEARCH_SETTINGS: SearchSettings = {
   textGen: 'prose', textN: 300, textSeed: 1, pattern: null, speed: 5, tab: 'visualize',
 };
 
+export type DCView = 'picture' | 'tree';
+export type DCTab = 'visualize' | 'bench' | 'input';
+export interface DCSettings {
+  algorithmId: string;
+  numGen: string; digits: number; numSeed: number;
+  matGen: string; matN: number; leaf: number; matSeed: number;
+  ptGen: string; ptN: number; ptSeed: number;
+  view: DCView; speed: number; tab: DCTab;
+}
+export interface DCCustom {
+  numbers: { version: number; x: string; y: string } | null;
+  points: { version: number; xs: number[]; ys: number[]; text: string } | null;
+}
+export interface DCLabState { settings: DCSettings; custom: DCCustom; playback: Playback | null }
+export const DEFAULT_DC_SETTINGS: DCSettings = {
+  algorithmId: 'karatsuba', numGen: 'random', digits: 8, numSeed: 3, matGen: 'digits', matN: 4, leaf: 1, matSeed: 2,
+  ptGen: 'uniform', ptN: 40, ptSeed: 7, view: 'picture', speed: 5, tab: 'visualize',
+};
+
 export type EngineView = 'try' | 'index' | 'intersect' | 'bm25' | 'pagerank' | 'autocomplete' | 'typo' | 'documents';
 export const ENGINE_VIEWS: { id: EngineView; name: string }[] = [
   { id: 'try', name: 'Try the search engine' },
@@ -185,6 +207,7 @@ export interface LabState {
   reference: ReferenceLabState;
   search: SearchLabState;
   engine: EngineLabState;
+  dc: DCLabState;
   dsu: DSULabState;
   trees: TreeLabState;
   graph: GraphLabState;
@@ -202,7 +225,7 @@ const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInt
 
 /** Load everything, discarding anything stale or malformed (e.g. an algorithm that no longer exists). */
 export async function loadLab(): Promise<LabState> {
-  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp, us, uc, up, rs, ss, sc, sp, es, ec, qs] = await Promise.all([
+  const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp, us, uc, up, rs, ss, sc, sp, es, ec, dcs, dcu, dp2, qs] = await Promise.all([
     storageAvailable(),
     load<Partial<Settings>>('settings'),
     load<CustomInput>('custom'),
@@ -227,6 +250,9 @@ export async function loadLab(): Promise<LabState> {
     load<Playback>('search-playback'),
     load<Partial<EngineSettings>>('engine-settings'),
     load<string>('engine-corpus'),
+    load<Partial<DCSettings>>('dc-settings'),
+    load<DCCustom>('dc-custom'),
+    load<Playback>('dc-playback'),
     load<QuizStats>('quiz-stats'),
   ]);
 
@@ -254,7 +280,7 @@ export async function loadLab(): Promise<LabState> {
     if (bench.status === 'running') bench.status = 'interrupted';
   }
 
-  const known: Category[] = ['graph', 'dp', 'trees', 'dsu', 'search', 'engine', 'reference'];
+  const known: Category[] = ['graph', 'dp', 'trees', 'dsu', 'dc', 'search', 'engine', 'reference'];
   const category: Category = known.includes(lab?.category as Category) ? (lab!.category as Category) : 'sorting';
   return {
     persistent, category, settings, custom, playback, bench,
@@ -262,7 +288,35 @@ export async function loadLab(): Promise<LabState> {
     reference: loadReferenceState(rs, qs),
     search: loadSearchState(ss, sc, sp),
     engine: loadEngineState(es, ec),
+    dc: loadDCState(dcs, dcu, dp2),
   };
+}
+
+function loadDCState(s: Partial<DCSettings> | undefined, c: DCCustom | undefined, p: Playback | undefined): DCLabState {
+  const custom: DCCustom = { numbers: null, points: null };
+  const nm = c?.numbers;
+  if (nm && isInt(nm.version) && typeof nm.x === 'string' && typeof nm.y === 'string' && /^\d{1,64}$/.test(nm.x) && /^\d{1,64}$/.test(nm.y)) custom.numbers = nm;
+  const pt = c?.points;
+  if (pt && isInt(pt.version) && Array.isArray(pt.xs) && Array.isArray(pt.ys) && pt.xs.length === pt.ys.length && pt.xs.length >= 2 && pt.xs.length <= MAX_POINTS
+    && [...pt.xs, ...pt.ys].every((v) => typeof v === 'number' && Number.isFinite(v)) && typeof pt.text === 'string') custom.points = pt;
+  const settings: DCSettings = { ...DEFAULT_DC_SETTINGS };
+  const gen = (v: unknown, list: { id: string }[], customOk: boolean) => typeof v === 'string' && (list.some((g) => g.id === v) || (v === CUSTOM_ID && customOk));
+  if (s) {
+    if (typeof s.algorithmId === 'string' && listDCAlgorithms().some((a) => a.id === s.algorithmId)) settings.algorithmId = s.algorithmId;
+    if (gen(s.numGen, NUMBER_GENERATORS, !!custom.numbers)) settings.numGen = s.numGen!;
+    if (gen(s.matGen, MATRIX_GENERATORS, false)) settings.matGen = s.matGen!;
+    if (gen(s.ptGen, POINT_GENERATORS, !!custom.points)) settings.ptGen = s.ptGen!;
+    if (isInt(s.digits) && s.digits >= 1 && s.digits <= MAX_DIGITS) settings.digits = s.digits;
+    if (isInt(s.matN) && MATRIX_SIZES.includes(s.matN)) settings.matN = s.matN;
+    if (isInt(s.leaf) && LEAF_SIZES.includes(s.leaf)) settings.leaf = s.leaf;
+    if (isInt(s.ptN) && s.ptN >= 2 && s.ptN <= MAX_POINTS) settings.ptN = s.ptN;
+    for (const k of ['numSeed', 'matSeed', 'ptSeed'] as const) if (isInt(s[k])) settings[k] = s[k]!;
+    if (s.view === 'picture' || s.view === 'tree') settings.view = s.view;
+    if (typeof s.speed === 'number' && s.speed > 0) settings.speed = s.speed;
+    if (s.tab === 'visualize' || s.tab === 'bench' || s.tab === 'input') settings.tab = s.tab;
+  }
+  const playback = p && typeof p.runKey === 'string' && isInt(p.cursor) ? p : null;
+  return { settings, custom, playback };
 }
 
 function loadEngineState(s: Partial<EngineSettings> | undefined, corpus: string | undefined): EngineLabState {

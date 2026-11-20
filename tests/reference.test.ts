@@ -7,6 +7,7 @@ import { getDPAlgorithm } from '../src/core/dp/DPRunner';
 import { getTreeStructure } from '../src/core/tree/TreeRunner';
 import { getDSUVariant } from '../src/core/dsu/DSURunner';
 import { getSearchAlgorithm } from '../src/core/search/SearchRunner';
+import { getDCAlgorithm } from '../src/core/dc/DCRunner';
 import { ENGINE_VIEWS } from '../src/persist/labState';
 import { ENTRIES, entryById, GROUPS } from '../src/reference/complexity';
 import { fitGrowth, GROWTH, MEASUREMENTS, runMeasurement, type GrowthId } from '../src/reference/measure';
@@ -30,7 +31,7 @@ describe('complexity data', () => {
 
   it('every lab link opens something that exists', () => {
     const resolvers: Record<string, (id: string) => unknown> = {
-      sorting: getSort, graph: getGraphAlgorithm, dp: getDPAlgorithm, trees: getTreeStructure, dsu: getDSUVariant, search: getSearchAlgorithm,
+      sorting: getSort, graph: getGraphAlgorithm, dp: getDPAlgorithm, trees: getTreeStructure, dsu: getDSUVariant, search: getSearchAlgorithm, dc: getDCAlgorithm,
       engine: (id: string) => { if (!ENGINE_VIEWS.some((v) => v.id === id)) throw new Error(id); },
     };
     const linked = ENTRIES.filter((e) => e.lab);

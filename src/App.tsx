@@ -8,6 +8,7 @@ import { SortingLab } from './ui/SortingLab';
 import { TreeLab } from './ui/tree/TreeLab';
 import { DSULab } from './ui/dsu/DSULab';
 import { EngineLab } from './ui/engine/EngineLab';
+import { DCLab } from './ui/dc/DCLab';
 import { SearchLab } from './ui/search/SearchLab';
 import { ReferenceLab } from './ui/reference/ReferenceLab';
 
@@ -23,6 +24,7 @@ export default function App({ initial }: { initial: LabState }) {
     dp: initial.dp.settings.algorithmId,
     trees: initial.trees.settings.algorithmId,
     dsu: initial.dsu.settings.algorithmId,
+    dc: initial.dc.settings.algorithmId,
     search: initial.search.settings.algorithmId,
     engine: initial.engine.settings.view,
     reference: initial.reference.settings.view,
@@ -63,6 +65,9 @@ export default function App({ initial }: { initial: LabState }) {
       </div>
       <div hidden={category !== 'dsu'}>
         <DSULab initial={initial.dsu} active={category === 'dsu'} algorithmId={selected.dsu} sidebar={sidebar} headerActions={headerActions} />
+      </div>
+      <div hidden={category !== 'dc'}>
+        <DCLab initial={initial.dc} active={category === 'dc'} algorithmId={selected.dc} sidebar={sidebar} headerActions={headerActions} />
       </div>
       <div hidden={category !== 'search'}>
         <SearchLab initial={initial.search} active={category === 'search'} algorithmId={selected.search} sidebar={sidebar} headerActions={headerActions} />

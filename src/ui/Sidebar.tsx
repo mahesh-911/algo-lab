@@ -4,6 +4,7 @@ import { CATEGORIES, listSorts } from '../core/registry';
 import { listTreeStructures } from '../core/tree/TreeRunner';
 import { listDSUVariants } from '../core/dsu/DSURunner';
 import { listSearchAlgorithms } from '../core/search/SearchRunner';
+import { listDCAlgorithms } from '../core/dc/DCRunner';
 import { ENGINE_VIEWS, REFERENCE_VIEWS, type Category } from '../persist/labState';
 
 interface Props {
@@ -12,7 +13,7 @@ interface Props {
   onSelect: (category: Category, id: string) => void;
 }
 
-const lists: Record<Category, () => { id: string; name: string }[]> = { sorting: listSorts, graph: listGraphAlgorithms, dp: listDPAlgorithms, trees: listTreeStructures, dsu: listDSUVariants, search: listSearchAlgorithms, engine: () => ENGINE_VIEWS, reference: () => REFERENCE_VIEWS };
+const lists: Record<Category, () => { id: string; name: string }[]> = { sorting: listSorts, graph: listGraphAlgorithms, dp: listDPAlgorithms, trees: listTreeStructures, dsu: listDSUVariants, dc: listDCAlgorithms, search: listSearchAlgorithms, engine: () => ENGINE_VIEWS, reference: () => REFERENCE_VIEWS };
 
 export function Sidebar({ category, selected, onSelect }: Props) {
   return (

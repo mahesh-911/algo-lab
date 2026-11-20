@@ -11,7 +11,7 @@ const quickPseudo = (rule: PivotRule) => pseudo({
   range: '    p ← partition(lo, hi)',
   _recurse: '    recurse on the smaller side, loop on the larger   // O(log n) stack',
   _pfn: 'function partition(lo, hi)   // Hoare',
-  pivot: rule === 'middle' ? '  pivot ← a[(lo + hi) / 2]' : '  pivot ← a[a random index in lo..hi]',
+  pivot: rule === 'middle' ? '  pivot ← a[(lo + hi) / 2]' : '  pivot ← a[a random index in lo..hi − 1]   // never the last',
   _init: '  i ← lo − 1; j ← hi + 1',
   _repeat: '  repeat',
   left: '    do i ← i + 1 while a[i] < pivot',
@@ -32,7 +32,8 @@ function makeQuick(rule: PivotRule) {
   return function quick<T>(ctx: SortCtx<T>): void {
     const rng = mulberry32(0x9e3779b9 ^ ctx.length);
     const partition = (lo: number, hi: number): number => { // inclusive bounds
-      const p = rule === 'middle' ? lo + ((hi - lo) >> 1) : lo + Math.floor(rng() * (hi - lo + 1));
+      // Never the last element: with pivot a[hi], Hoare can return hi and the partition makes no progress.
+      const p = rule === 'middle' ? lo + ((hi - lo) >> 1) : lo + Math.floor(rng() * (hi - lo));
       const pivot = ctx.get(p);
       ctx.line(L.pivot);
       ctx.mark(p, 'pivot');

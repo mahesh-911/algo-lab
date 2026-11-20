@@ -6,7 +6,7 @@ import type { TraceResult, TraceSource } from './traceJob';
 export type TraceState =
   | { status: 'loading' }
   | { status: 'error'; error: string }
-  | { status: 'ready'; timeline: Timeline; wallMs: number; sorted: boolean };
+  | { status: 'ready'; timeline: Timeline; tape: StepTape; wallMs: number; sorted: boolean };
 
 let nextId = 1;
 
@@ -29,7 +29,8 @@ export function useTrace(algorithmId: string, source: TraceSource): TraceState {
       worker.terminate();
       if (r.id !== id) return;
       if (!r.ok) { setState({ status: 'error', error: r.error }); return; }
-      setState({ status: 'ready', timeline: new Timeline(new StepTape(r.tape), r.checkpoints), wallMs: r.wallMs, sorted: r.sorted });
+      const tape = new StepTape(r.tape);
+      setState({ status: 'ready', timeline: new Timeline(tape, r.checkpoints), tape, wallMs: r.wallMs, sorted: r.sorted });
     };
     worker.onerror = (e) => { setState({ status: 'error', error: e.message || 'The visualization worker crashed.' }); };
     worker.postMessage({ id, algorithmId, source });

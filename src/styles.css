@@ -293,3 +293,12 @@ table.index-table th, table.index-table td { text-align: left; }
 }
 .engine-main .with-pseudo-main { overflow: auto; }
 .engine-main > .with-pseudo { overflow: hidden; }
+
+/* ---------- Divide & conquer ---------- */
+.view-toggle { margin-left: auto; display: inline-flex; gap: 4px; }
+.call-card { border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 8px 0; background: var(--bg); display: flex; flex-direction: column; gap: 3px; }
+.call-role { font-size: 12px; color: var(--muted); }
+.call-label { font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; }
+.call-card .note { margin: 0; font-size: 12px; }
+code.wrap { word-break: break-all; white-space: normal; }
+.crossovers { margin: 8px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
