@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { WithPseudocode } from '../Pseudocode';
 import { generateArray, generateText, pickTarget } from '../../core/search/inputs';
 import { getSearchAlgorithm } from '../../core/search/SearchRunner';
 import type { SearchInput } from '../../core/search/types';
@@ -96,13 +97,15 @@ export function SearchLab({ initial, active, algorithmId, sidebar, headerActions
         {tabButton('input', kind === 'array' ? 'Custom numbers' : 'Custom text')}
       </div>
       <div className="panel" hidden={tab !== 'visualize'}>
-        {shownInput.kind === 'text'
-          ? <CanvasView<TextFrame> renderer={textRenderer} label="The text, with the pattern aligned underneath"
-              frame={{ input: shownInput, state: frame?.state ?? null, event: frame?.event, algorithmId: ready ? algorithmId : '', theme }} />
-          : <CanvasView<ArrayFrame> renderer={arrayRenderer} label="The sorted array and the range still being searched"
-              frame={{ input: shownInput, state: frame?.state ?? null, event: frame?.event, theme }} />}
-        {trace.status === 'error' && <p className="error overlay">{trace.error}</p>}
-        {showPreparing && <p className="note overlay">Preparing run…</p>}
+        <WithPseudocode code={algo.pseudocode} line={frame?.event?.line ?? -1}>
+          {shownInput.kind === 'text'
+            ? <CanvasView<TextFrame> renderer={textRenderer} label="The text, with the pattern aligned underneath"
+                frame={{ input: shownInput, state: frame?.state ?? null, event: frame?.event, algorithmId: ready ? algorithmId : '', theme }} />
+            : <CanvasView<ArrayFrame> renderer={arrayRenderer} label="The sorted array and the range still being searched"
+                frame={{ input: shownInput, state: frame?.state ?? null, event: frame?.event, theme }} />}
+          {trace.status === 'error' && <p className="error overlay">{trace.error}</p>}
+          {showPreparing && <p className="note overlay">Preparing run…</p>}
+        </WithPseudocode>
       </div>
       <div className="panel" hidden={tab !== 'compare'}><SearchComparePanel state={compare} /></div>
       <div className="panel" hidden={tab !== 'input'}>

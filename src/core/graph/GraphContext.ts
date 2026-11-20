@@ -10,6 +10,8 @@ import {
  * Reads (dist, state, degree) are free; examining an edge is an event.
  */
 export interface GraphCtx {
+  /** The pseudocode line the next steps come from. */
+  line(n: number): void;
   readonly n: number;
   readonly directed: boolean;
   readonly weighted: boolean;
@@ -65,6 +67,7 @@ export function createGraphCtx(g: Graph, rec: Recorder): GraphCtx {
   };
 
   return {
+    line: (n: number) => rec.line(n),
     n: g.labels.length,
     directed: g.directed,
     weighted: g.weighted,

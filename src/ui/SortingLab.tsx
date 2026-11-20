@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { WithPseudocode } from './Pseudocode';
 import { getSort } from '../core/registry';
 import { CUSTOM_ID, type CustomInput, type LabState, type Settings, type Tab } from '../persist/labState';
 import { save, saveSoon } from '../persist/store';
@@ -87,12 +88,14 @@ export function SortingLab({ initial, active, algorithmId, sidebar, headerAction
       </div>
       {/* Panels stay mounted so pasted text and benchmark runs survive tab switches. */}
       <div className="panel" hidden={tab !== 'visualize'}>
-        {trace.status === 'error'
-          ? <p className="error">{trace.error}</p>
-          : <>
-              <ArrayView frame={{ values: frame?.values ?? EMPTY, last: frame?.last, done }} />
-              {showPreparing && <p className="note overlay">Preparing run…</p>}
-            </>}
+        <WithPseudocode code={algo.pseudocode} line={frame?.line ?? -1}>
+          {trace.status === 'error'
+            ? <p className="error">{trace.error}</p>
+            : <>
+                <ArrayView frame={{ values: frame?.values ?? EMPTY, last: frame?.last, done }} />
+                {showPreparing && <p className="note overlay">Preparing run…</p>}
+              </>}
+        </WithPseudocode>
       </div>
       <div className="panel" hidden={tab !== 'input'}>
         <CustomInputPanel current={custom ? custom.values.length : null} onUse={useCustom} />

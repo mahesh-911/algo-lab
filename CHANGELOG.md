@@ -18,6 +18,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are tags on `m
 - How a search engine works: a mini engine over editable, linked pages, with an inverted index,
   posting-list intersection, BM25, PageRank (graph view), trie autocomplete (tree view) and typo
   tolerance (DP table), each stage stepped through in its own view (#5).
+- Pseudocode beside the visualization in every lab, with the exact line of the current step
+  highlighted. Algorithms mark their own lines, and a test checks that every step maps to a line and
+  every line is reached (#6).
 
 ### Changed
 - The tree view takes any scene builder, so forests and trees share the animation code.

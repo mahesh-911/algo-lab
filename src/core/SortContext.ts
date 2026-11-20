@@ -24,6 +24,8 @@ export interface SortCtx<T> {
   free(size: number): void;
   mark(i: number, tag: MarkTag): void;
   range(lo: number, hi: number): void;
+  /** The pseudocode line the next steps come from (free when not tracing). */
+  line(n: number): void;
 }
 
 function checkedKey<T>(key: KeyFn<T>, v: T): number {
@@ -34,8 +36,9 @@ function checkedKey<T>(key: KeyFn<T>, v: T): number {
   return k;
 }
 
-export function createCtx<T>(arr: T[], cmp: Comparator<T>, key: KeyFn<T>, emit: Sink<T>): SortCtx<T> {
+export function createCtx<T>(arr: T[], cmp: Comparator<T>, key: KeyFn<T>, emit: Sink<T>, onLine: (n: number) => void = () => {}): SortCtx<T> {
   return {
+    line: onLine,
     length: arr.length,
     get: (i) => arr[i],
     compare(i, j) { emit({ type: 'compare', i, j }); return cmp(arr[i], arr[j]); },
@@ -63,6 +66,6 @@ export function createRawCtx<T>(arr: T[], cmp: Comparator<T>, key: KeyFn<T>): So
     swap(i, j) { const t = arr[i]; arr[i] = arr[j]; arr[j] = t; },
     set(i, value) { arr[i] = value; },
     key: (v) => checkedKey(key, v),
-    alloc: noop, free: noop, mark: noop, range: noop,
+    alloc: noop, free: noop, mark: noop, range: noop, line: noop,
   };
 }

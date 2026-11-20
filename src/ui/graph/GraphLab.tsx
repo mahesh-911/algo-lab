@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { WithPseudocode } from '../Pseudocode';
 import { getGraphAlgorithm } from '../../core/graph/GraphRunner';
 import { CUSTOM_ID, type GraphCustomInput, type GraphLabState, type GraphSettings, type GraphTab } from '../../persist/labState';
 import { save, saveSoon } from '../../persist/store';
@@ -87,9 +88,11 @@ export function GraphLab({ initial, active, algorithmId, sidebar, headerActions 
         {tabButton('input', 'Custom graph')}
       </div>
       <div className="panel" hidden={tab !== 'visualize'}>
-        <GraphView frame={{ graph: trace.graph, state: frame?.state ?? null, event: frame?.event, start: algo.usesStart ? effectiveStart : -1 }} />
-        {trace.status === 'error' && <p className="error overlay">{trace.error}</p>}
-        {showPreparing && <p className="note overlay">Preparing run…</p>}
+        <WithPseudocode code={algo.pseudocode} line={frame?.event?.line ?? -1}>
+          <GraphView frame={{ graph: trace.graph, state: frame?.state ?? null, event: frame?.event, start: algo.usesStart ? effectiveStart : -1 }} />
+          {trace.status === 'error' && <p className="error overlay">{trace.error}</p>}
+          {showPreparing && <p className="note overlay">Preparing run…</p>}
+        </WithPseudocode>
       </div>
       <div className="panel" hidden={tab !== 'input'}>
         <GraphInputPanel current={custom} onUse={useCustom} />

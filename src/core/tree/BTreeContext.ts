@@ -9,6 +9,8 @@ import {
  * keys and children it touches, so each replay frame shows a well-formed tree.
  */
 export interface BTreeCtx {
+  /** The pseudocode line the next steps come from. */
+  line(n: number): void;
   readonly t: number;
   root(): number;
   n(x: number): number;
@@ -86,6 +88,7 @@ export function createBTreeCtx(rec: Recorder, t: number): BTreeCtx {
   };
 
   return {
+    line: (n: number) => rec.line(n),
     t,
     root: () => s[META][M_ROOT],
     n, key, child,

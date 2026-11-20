@@ -7,6 +7,8 @@ import {
 
 /** Array search primitives. Reading a value is free; comparing it with the target is the counted step. */
 export interface ArrayCtx {
+  /** The pseudocode line the next steps come from. */
+  line(n: number): void;
   readonly n: number;
   readonly target: number;
   /** Peek without counting (for the answer's bookkeeping, never for decisions). */
@@ -23,6 +25,7 @@ export function createArrayCtx(rec: Recorder, values: readonly number[], target:
   let lastMid = -1;
   const mark = (i: number, m: number) => { if (s[AMARK][i] !== m) rec.write(AMARK, i, m); };
   return {
+    line: (n: number) => rec.line(n),
     n, target,
     value: (i) => values[i],
     probe(i) {
@@ -52,6 +55,8 @@ export function createArrayCtx(rec: Recorder, values: readonly number[], target:
 
 /** Text search primitives. Every character comparison is one event, so the counts are exact. */
 export interface TextCtx {
+  /** The pseudocode line the next steps come from. */
+  line(n: number): void;
   readonly n: number;
   readonly m: number;
   readonly text: string;
@@ -79,6 +84,7 @@ export function createTextCtx(rec: Recorder, text: string, pattern: string): Tex
   const pmark = (j: number, v: number) => { if (s[PMARK][j] !== v) rec.write(PMARK, j, v); };
   const clearPattern = () => { for (let j = 0; j < m; j++) pmark(j, P_NONE); };
   return {
+    line: (n: number) => rec.line(n),
     n, m, text, pattern,
     preCompare(i, k) {
       const eq = pattern[i] === pattern[k];

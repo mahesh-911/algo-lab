@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { WithPseudocode } from '../Pseudocode';
 import { formatOps } from '../../core/tree/ops';
 import { getTreeStructure } from '../../core/tree/TreeRunner';
 import type { Op } from '../../core/tree/types';
@@ -109,9 +110,11 @@ export function TreeLab({ initial, active, algorithmId, sidebar, headerActions }
         {tabButton('input', 'Custom operations')}
       </div>
       <div className="panel" hidden={tab !== 'visualize'}>
-        <TreeView build={build} state={frame?.state ?? null} cursor={player.cursor} tweenMs={tweenMs} />
-        {trace.status === 'error' && <p className="error overlay">{trace.error}</p>}
-        {showPreparing && <p className="note overlay">Preparing run…</p>}
+        <WithPseudocode code={algo.pseudocode} line={frame?.event?.line ?? -1}>
+          <TreeView build={build} state={frame?.state ?? null} cursor={player.cursor} tweenMs={tweenMs} />
+          {trace.status === 'error' && <p className="error overlay">{trace.error}</p>}
+          {showPreparing && <p className="note overlay">Preparing run…</p>}
+        </WithPseudocode>
       </div>
       <div className="panel" hidden={tab !== 'compare'}><ComparePanel state={compare} /></div>
       <div className="panel" hidden={tab !== 'input'}>

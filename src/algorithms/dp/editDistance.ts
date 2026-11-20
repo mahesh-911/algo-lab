@@ -1,4 +1,5 @@
 import { C_CALLS, C_FILLS, C_LOOKUPS, C_TRACE, VALUE, type DPInput } from '../../core/dp/types';
+import { pseudo } from '../../pseudocode/pseudo';
 import type { DPAlgorithm } from '../dpTypes';
 import { stringShape } from './lcs';
 import { answerItems } from './util';
@@ -16,7 +17,21 @@ export function describeEdits({ a, b }: Strs, items: number[], max = 8): string[
   return ops.length > max ? [...text, `… and ${ops.length - max} more`] : text;
 }
 
+const { code, L } = pseudo({
+  _rows: 'for i ← 0 to m',
+  call: '  for j ← 0 to n',
+  base: '    if i = 0 or j = 0: dp[i][j] ← i + j   // insert or delete everything',
+  match: '    else if a[i−1] = b[j−1]: dp[i][j] ← dp[i−1][j−1]   // free',
+  look: '    else: change ← dp[i−1][j−1]; delete ← dp[i−1][j]; insert ← dp[i][j−1]',
+  best: '      dp[i][j] ← 1 + min(change, delete, insert)',
+  _trace: 'i ← m; j ← n   // walk back to list the edits',
+  start: 'start at dp[m][n]',
+  _loop: 'while i > 0 or j > 0',
+  step: '  follow the case that produced dp[i][j]: keep, change, delete or insert',
+});
+
 export const editDistance: DPAlgorithm<'strings'> = {
+  pseudocode: code,
   id: 'edit', name: 'Edit distance', kind: 'strings',
   purpose: 'Fewest single-character inserts, deletes or changes that turn a into b (Levenshtein).',
   recurrence: [
@@ -34,16 +49,21 @@ export const editDistance: DPAlgorithm<'strings'> = {
     const m = a.length, n = b.length;
     for (let i = 0; i <= m; i++) {
       for (let j = 0; j <= n; j++) {
+        ctx.line(L.call);
         ctx.call(i, j);
-        if (i === 0 || j === 0) { ctx.fill(i, j, i + j, 0); continue; }
-        if (a[i - 1] === b[j - 1]) { ctx.fill(i, j, ctx.lookup(i - 1, j - 1), 1); continue; }
+        if (i === 0 || j === 0) { ctx.line(L.base); ctx.fill(i, j, i + j, 0); continue; }
+        if (a[i - 1] === b[j - 1]) { ctx.line(L.match); ctx.fill(i, j, ctx.lookup(i - 1, j - 1), 1); continue; }
+        ctx.line(L.look);
         const sub = ctx.lookup(i - 1, j - 1), del = ctx.lookup(i - 1, j), ins = ctx.lookup(i, j - 1);
         const best = Math.min(sub, del, ins);
+        ctx.line(L.best);
         ctx.fill(i, j, best + 1, best === sub ? 2 : best === del ? 3 : 4);
       }
     }
     let i = m, j = n;
+    ctx.line(L.start);
     ctx.trace(i, j);
+    ctx.line(L.step);
     while (i > 0 || j > 0) {
       const here = ctx.peek(i, j);
       if (i > 0 && j > 0 && a[i - 1] === b[j - 1] && here === ctx.peek(i - 1, j - 1)) { ctx.answer(encodeOp(OP_MATCH, i - 1, j - 1)); i--; j--; }

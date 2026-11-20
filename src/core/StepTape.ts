@@ -13,7 +13,7 @@ const TAGS: MarkTag[] = ['pivot'];
 const SWAP = TYPE_CODE.swap, WRITE = TYPE_CODE.write, COMPARE = TYPE_CODE.compare,
   COMPARE_VALUE = TYPE_CODE.compareValue, ALLOC = TYPE_CODE.alloc, FREE = TYPE_CODE.free;
 
-export interface TapeData { length: number; type: Uint8Array; a: Int32Array; b: Int32Array; value: Float64Array }
+export interface TapeData { length: number; type: Uint8Array; a: Int32Array; b: Int32Array; value: Float64Array; line: Int16Array }
 
 export class TapeWriter {
   private n = 0;
@@ -21,13 +21,15 @@ export class TapeWriter {
   private a = new Int32Array(1024);
   private b = new Int32Array(1024);
   private value = new Float64Array(1024);
+  private line = new Int16Array(1024);
 
   get length() { return this.n; }
 
-  push(s: Step<number>): void {
+  push(s: Step<number>, line = -1): void {
     if (this.n === this.type.length) this.grow();
     const k = this.n++;
     this.type[k] = TYPE_CODE[s.type];
+    this.line[k] = line;
     switch (s.type) {
       case 'compare': case 'swap': this.a[k] = s.i; this.b[k] = s.j; break;
       case 'compareValue': this.a[k] = s.i; break;
@@ -44,12 +46,13 @@ export class TapeWriter {
     const a = new Int32Array(cap); a.set(this.a); this.a = a;
     const b = new Int32Array(cap); b.set(this.b); this.b = b;
     const v = new Float64Array(cap); v.set(this.value); this.value = v;
+    const l = new Int16Array(cap); l.set(this.line); this.line = l;
   }
 
   /** Trimmed copies, ready to transfer. */
   finish(): TapeData {
     const n = this.n;
-    return { length: n, type: this.type.slice(0, n), a: this.a.slice(0, n), b: this.b.slice(0, n), value: this.value.slice(0, n) };
+    return { length: n, type: this.type.slice(0, n), a: this.a.slice(0, n), b: this.b.slice(0, n), value: this.value.slice(0, n), line: this.line.slice(0, n) };
   }
 }
 
@@ -71,6 +74,9 @@ export class StepTape {
       default: return { type: 'free', size: a[k] };
     }
   }
+
+  /** The pseudocode line step k came from (−1 = none). */
+  lineAt(k: number): number { return k >= 0 && k < this.data.length ? this.data.line[k] : -1; }
 
   /** Apply step k to `values` without allocating. */
   apply(values: Float64Array | number[], k: number): void {
@@ -97,6 +103,6 @@ export class StepTape {
   /** The underlying buffers, for postMessage transfer lists. */
   buffers(): ArrayBuffer[] {
     const d = this.data;
-    return [d.type.buffer, d.a.buffer, d.b.buffer, d.value.buffer] as ArrayBuffer[];
+    return [d.type.buffer, d.a.buffer, d.b.buffer, d.value.buffer, d.line.buffer] as ArrayBuffer[];
   }
 }

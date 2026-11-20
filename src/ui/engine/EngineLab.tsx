@@ -5,6 +5,8 @@ import { DEFAULT_CORPUS_SOURCE, parseCorpus } from '../../searchEngine/corpus';
 import { buildIndex, type IndexStep } from '../../searchEngine/index';
 import { buildEngine, search } from '../../searchEngine/search';
 import { usePlayer } from '../../viz/usePlayer';
+import { indexLine, INDEX_PSEUDOCODE, intersectLine, INTERSECT_PSEUDOCODE, pagerankLine, PAGERANK_PSEUDOCODE } from '../../searchEngine/pseudocode';
+import { WithPseudocode } from '../Pseudocode';
 import { Controls } from '../Controls';
 import { Layout } from '../Layout';
 import { AutocompleteView } from './AutocompleteView';
@@ -68,10 +70,20 @@ export function EngineLab({ initial, active, view, sidebar, headerActions, onSel
   const main = (
     <div className="main engine-main">
       {view === 'try' && <TryView engine={engine} query={query} setQuery={setQuery} prWeight={prWeight} k1={k1} b={b} goTo={goTo} />}
-      {view === 'index' && <IndexView docs={corpus.docs} log={log} cursor={player.cursor} />}
-      {view === 'intersect' && <IntersectView engine={engine} docs={corpus.docs} result={result} cursor={player.cursor} query={query} setQuery={setQuery} />}
+      {view === 'index' && <WithPseudocode code={INDEX_PSEUDOCODE} line={indexLine(log[player.cursor - 1])}><IndexView docs={corpus.docs} log={log} cursor={player.cursor} /></WithPseudocode>}
+      {view === 'intersect' && (
+        <WithPseudocode code={INTERSECT_PSEUDOCODE} line={intersectLine(result.intersection.steps[player.cursor - 1])}>
+          <IntersectView engine={engine} docs={corpus.docs} result={result} cursor={player.cursor} query={query} setQuery={setQuery} />
+        </WithPseudocode>
+      )}
       {view === 'bm25' && <BM25View engine={engine} docs={corpus.docs} result={result} query={query} setQuery={setQuery} />}
-      {view === 'pagerank' && <div className="panel"><PageRankView graph={graph} pr={engine.pagerank} cursor={player.cursor} /></div>}
+      {view === 'pagerank' && (
+        <div className="panel">
+          <WithPseudocode code={PAGERANK_PSEUDOCODE} line={pagerankLine(player.cursor, engine.pagerank.iterations.length - 1, engine.pagerank.converged)}>
+            <PageRankView graph={graph} pr={engine.pagerank} cursor={player.cursor} />
+          </WithPseudocode>
+        </div>
+      )}
       {view === 'autocomplete' && <AutocompleteView trie={engine.trie} prefix={prefix} setPrefix={setPrefix} />}
       {view === 'typo' && <TypoView vocab={engine.vocab} word={typoWord} setWord={setTypoWord} />}
       {view === 'documents' && <DocumentsView corpus={corpus} source={source ?? DEFAULT_CORPUS_SOURCE} isDefault={source === null} onApply={applyCorpus} />}

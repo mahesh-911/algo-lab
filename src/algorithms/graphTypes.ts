@@ -1,5 +1,6 @@
 import type { GraphCtx } from '../core/graph/GraphContext';
 import type { Graph } from '../core/graph/types';
+import type { Pseudocode } from '../pseudocode/pseudo';
 
 export interface GraphNeeds {
   direction: 'any' | 'directed' | 'undirected';
@@ -18,6 +19,8 @@ export interface GraphAlgorithm {
   complexity: { time: string; space: string };
   /** Pure: touches the graph only through ctx. */
   run(ctx: GraphCtx, start: number): void;
+  /** Shown beside the visualization; `run` marks which line each step comes from. */
+  pseudocode: Pseudocode;
   /** Human-readable result lines from the final state. */
   summarize(g: Graph, state: readonly Float64Array[]): string[];
 }

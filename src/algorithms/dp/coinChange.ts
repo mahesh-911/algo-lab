@@ -1,4 +1,5 @@
 import { C_CALLS, C_FILLS, C_LOOKUPS, C_TRACE, VALUE, type DPInput } from '../../core/dp/types';
+import { pseudo } from '../../pseudocode/pseudo';
 import type { DPAlgorithm } from '../dpTypes';
 import { answerItems, range } from './util';
 
@@ -12,7 +13,18 @@ export function greedyCoins({ coins, amount }: Coins): number[] | null {
   return left === 0 ? out : null;
 }
 
+const { code, L } = pseudo({
+  base: 'dp[0] ← 0',
+  call: 'for x ← 1 to amount',
+  look: '  for each coin c ≤ x: best ← min(best, dp[x − c] + 1)',
+  fill: '  dp[x] ← best   // ∞ if no coin fits',
+  _trace: 'if dp[amount] = ∞: no answer',
+  start: 'x ← amount   // walk back to list the coins',
+  step: 'while x > 0: take a coin c with dp[x − c] = dp[x] − 1; x ← x − c',
+});
+
 export const coinChange: DPAlgorithm<'coins'> = {
+  pseudocode: code,
   id: 'coins', name: 'Coin change (fewest coins)', kind: 'coins',
   purpose: 'Fewest coins that add up to the amount, with unlimited coins of each value.',
   recurrence: ['dp[0] = 0', 'dp[x] = 1 + min over coins c ≤ x of dp[x − c]', '∞ when no coin combination works'],
@@ -23,21 +35,27 @@ export const coinChange: DPAlgorithm<'coins'> = {
   cellName: (_r, c) => `dp[${c}]`,
   answerCapacity: ({ amount }) => amount,
   run(ctx, { coins, amount }) {
+    ctx.line(L.base);
     ctx.call(0, 0);
     ctx.fill(0, 0, 0, 0);
     for (let x = 1; x <= amount; x++) {
+      ctx.line(L.call);
       ctx.call(0, x);
+      ctx.line(L.look);
       let best = Infinity, which = -1;
       coins.forEach((c, k) => {
         if (c > x) return;
         const v = ctx.lookup(0, x - c);
         if (v + 1 < best) { best = v + 1; which = k; }
       });
+      ctx.line(L.fill);
       ctx.fill(0, x, best, which < 0 ? 1 : which + 2);
     }
     if (ctx.peek(0, amount) === Infinity) return;
     let x = amount;
+    ctx.line(L.start);
     ctx.trace(0, x);
+    ctx.line(L.step);
     while (x > 0) {
       const c = coins.find((coin) => coin <= x && ctx.peek(0, x - coin) === ctx.peek(0, x) - 1)!;
       ctx.answer(c);

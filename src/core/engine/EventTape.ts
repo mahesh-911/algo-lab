@@ -14,11 +14,12 @@ export interface StateArraySpec { name: string; size: number; init: number }
 export interface EventTapeData {
   length: number;                          // number of events
   kind: Uint8Array; a: Int32Array; b: Int32Array; c: Int32Array; v: Float64Array;
+  line: Int16Array;                        // pseudocode line each event came from (−1 = none)
   writeStart: Uint32Array;                 // length + 1 offsets into the write columns
   wArr: Uint8Array; wIdx: Int32Array; wVal: Float64Array;
 }
 
-export interface EventView { kind: number; a: number; b: number; c: number; v: number }
+export interface EventView { kind: number; a: number; b: number; c: number; v: number; line: number }
 
 export class StepLimitError extends Error {
   constructor(limit: number) {
@@ -31,7 +32,7 @@ export function initialState(specs: readonly StateArraySpec[]): Float64Array[] {
   return specs.map((s) => new Float64Array(s.size).fill(s.init));
 }
 
-function grow<T extends Uint8Array | Uint32Array | Int32Array | Float64Array>(arr: T, need: number): T {
+function grow<T extends Uint8Array | Uint32Array | Int16Array | Int32Array | Float64Array>(arr: T, need: number): T {
   if (need <= arr.length) return arr;
   let cap = arr.length * 2;
   while (cap < need) cap *= 2;
@@ -53,6 +54,8 @@ export class Recorder {
   private b = new Int32Array(256);
   private c = new Int32Array(256);
   private v = new Float64Array(256);
+  private ln = new Int16Array(256);
+  private cur = -1;
   private writeStart = new Uint32Array(257);
   private wArr = new Uint8Array(512);
   private wIdx = new Int32Array(512);
@@ -65,6 +68,9 @@ export class Recorder {
 
   get length() { return this.n; }
 
+  /** The pseudocode line the next events come from. Cheap enough to call when not recording. */
+  line(n: number): void { this.cur = n; }
+
   event(kind: number, a = 0, b = 0, c = 0, v = 0): void {
     this.onEvent?.(kind);
     if (!this.record) return;
@@ -73,11 +79,11 @@ export class Recorder {
     if (k >= this.kind.length) {
       const need = k + 1;
       this.kind = grow(this.kind, need); this.a = grow(this.a, need); this.b = grow(this.b, need);
-      this.c = grow(this.c, need); this.v = grow(this.v, need);
+      this.c = grow(this.c, need); this.v = grow(this.v, need); this.ln = grow(this.ln, need);
     }
     // Checked separately: typed arrays silently ignore out-of-range writes, so every column must be sized on its own.
     if (k + 1 >= this.writeStart.length) this.writeStart = grow(this.writeStart, k + 2);
-    this.kind[k] = kind; this.a[k] = a; this.b[k] = b; this.c[k] = c; this.v[k] = v;
+    this.kind[k] = kind; this.a[k] = a; this.b[k] = b; this.c[k] = c; this.v[k] = v; this.ln[k] = this.cur;
     this.writeStart[k] = this.w;
     this.n++;
   }
@@ -101,7 +107,7 @@ export class Recorder {
     writeStart[n] = w;
     return {
       length: n, kind: this.kind.slice(0, n), a: this.a.slice(0, n), b: this.b.slice(0, n), c: this.c.slice(0, n),
-      v: this.v.slice(0, n), writeStart, wArr: this.wArr.slice(0, w), wIdx: this.wIdx.slice(0, w), wVal: this.wVal.slice(0, w),
+      v: this.v.slice(0, n), line: this.ln.slice(0, n), writeStart, wArr: this.wArr.slice(0, w), wIdx: this.wIdx.slice(0, w), wVal: this.wVal.slice(0, w),
     };
   }
 }
@@ -112,7 +118,7 @@ export class EventTape {
 
   event(k: number): EventView {
     const d = this.data;
-    return { kind: d.kind[k], a: d.a[k], b: d.b[k], c: d.c[k], v: d.v[k] };
+    return { kind: d.kind[k], a: d.a[k], b: d.b[k], c: d.c[k], v: d.v[k], line: d.line[k] };
   }
 
   /** Apply event k's writes to `state`. */
@@ -123,6 +129,6 @@ export class EventTape {
 
   buffers(): ArrayBuffer[] {
     const d = this.data;
-    return [d.kind, d.a, d.b, d.c, d.v, d.writeStart, d.wArr, d.wIdx, d.wVal].map((x) => x.buffer as ArrayBuffer);
+    return [d.kind, d.a, d.b, d.c, d.v, d.line, d.writeStart, d.wArr, d.wIdx, d.wVal].map((x) => x.buffer as ArrayBuffer);
   }
 }

@@ -76,10 +76,11 @@ export function traceToTape(algo: SortAlgorithm, input: ArrayLike<number>, maxSt
   const arr = Array.from(input);
   const writer = new TapeWriter();
   const metrics = emptyMetrics();
+  let line = -1;
   algo.run(createCtx(arr, numberOptions.cmp, numberOptions.key, (s) => {
     if (writer.length >= maxSteps) throw new StepLimitError(maxSteps);
-    writer.push(s);
+    writer.push(s, line);
     accumulate(metrics, s);
-  }));
+  }, (n) => { line = n; }));
   return { tape: writer.finish(), final: arr, metrics, sorted: isSorted(arr, numberOptions.cmp) };
 }

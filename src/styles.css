@@ -274,3 +274,22 @@ table.index-table th, table.index-table td { text-align: left; }
 .sat-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); }
 .sat-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .sat-legend .curve { fill: none; stroke: var(--accent); stroke-width: 2; }
+
+/* ---------- Pseudocode panel ---------- */
+.with-pseudo { flex: 1; min-height: 0; display: flex; gap: 10px; position: relative; }
+.with-pseudo-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.pseudo { width: clamp(260px, 30%, 420px); flex: none; display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.pseudo-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 12px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
+.pseudo-lines { list-style: none; margin: 0; padding: 6px 0; overflow: auto; flex: 1; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.pseudo-lines li { position: relative; padding-right: 8px; border-left: 3px solid transparent; white-space: pre-wrap; }
+.pseudo-lines li.ctx { color: var(--muted); }
+.pseudo-lines li.cur { background: rgba(59, 125, 216, .16); border-left-color: var(--accent); color: var(--text); }
+.pseudo-no { position: absolute; left: 0; width: 1.9em; text-align: right; color: var(--muted); opacity: .6; user-select: none; }
+.pseudo-comment { color: var(--muted); font-style: italic; }
+.pseudo-show { position: absolute; top: 6px; right: 6px; z-index: 3; font-size: 12px; padding: 3px 8px; opacity: .85; }
+@media (max-width: 900px) {
+  .with-pseudo { flex-direction: column; }
+  .pseudo { width: auto; max-height: 34%; }
+}
+.engine-main .with-pseudo-main { overflow: auto; }
+.engine-main > .with-pseudo { overflow: hidden; }
