@@ -28,6 +28,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are tags on `m
   `?` for help); **Share link** encodes the current lab, settings, input and step in the URL;
   a sidebar with collapsible sections and a filter; a phone layout with a slide-out menu; a logo,
   favicon and page metadata (#13).
+- Deployed to GitHub Pages on every merge to `main`; live link in the README (#14).
 
 ### Fixed
 

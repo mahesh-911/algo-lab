@@ -1,6 +1,9 @@
 # Algorithm Laboratory
 
 [![CI](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/mahesh-911/algo-lab/actions/workflows/ci.yml)
+[![Deploy](https://github.com/mahesh-911/algo-lab/actions/workflows/deploy.yml/badge.svg)](https://github.com/mahesh-911/algo-lab/actions/workflows/deploy.yml)
+
+**Live: [mahesh-911.github.io/algo-lab](https://mahesh-911.github.io/algo-lab/)**, rebuilt and published on every merge to `main`.
 
 Implement, run, step through, inspect and benchmark algorithms: sorting, graphs, dynamic programming, tree data structures, disjoint sets, divide and conquer and searching, see how a search engine puts those pieces together. Then revise for interviews with a complexity cheat sheet and a quiz built from it.
 
@@ -8,7 +11,7 @@ Implement, run, step through, inspect and benchmark algorithms: sorting, graphs,
 
     npm install
     npm run dev        # http://localhost:5173
-    npm test           # 174 correctness tests
+    npm test           # 342 correctness tests
     npm run build      # typecheck + production build
 
 Stack: Vite, React 18, TypeScript (strict), Canvas 2D, Web Worker, Vitest, fast-check. Nothing else.
