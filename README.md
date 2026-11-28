@@ -52,6 +52,28 @@ browser (IndexedDB) as you work, so a reload, a dev-server restart or a sleeping
 nothing. A benchmark interrupted by a reload can be resumed. "Clear saved data" in the header
 wipes it. Data is per browser: Chrome and Edge each keep their own copy.
 
+## Keyboard shortcuts
+
+Every lab shares one set, and they act on the lab you're looking at. Press `?` to see them in the app.
+
+| Key | Does |
+| --- | --- |
+| Space | Run / pause |
+| → / ← | Step forward / back (hold Shift for 10 steps) |
+| Home / End | Jump to the start / the end |
+| ] / [ | Faster / slower |
+| `/` | Search the cheat sheet |
+| 1–4, Enter | Answer and continue in the quiz |
+
+Shortcuts are off while you type in a field.
+
+## Share a run
+
+**Share link** in the header copies a link that reopens the current lab with the same settings,
+input and step, in anyone's browser. The run is compressed into the part of the link after `#`,
+so nothing is sent to a server. A very large custom input doesn't fit in a link; the app says so
+and shares the settings without it.
+
 ## Graphs
 
 Pick an algorithm under **Graph** in the sidebar: BFS, DFS, Dijkstra, topological sort (Kahn),

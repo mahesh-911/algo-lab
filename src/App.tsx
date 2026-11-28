@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Category, EngineView, LabState, ReferenceView } from './persist/labState';
 import { clearAll, flushPending, save } from './persist/store';
 import { DPLab } from './ui/dp/DPLab';
@@ -11,6 +11,9 @@ import { EngineLab } from './ui/engine/EngineLab';
 import { DCLab } from './ui/dc/DCLab';
 import { SearchLab } from './ui/search/SearchLab';
 import { ReferenceLab } from './ui/reference/ReferenceLab';
+import { buildShareLink } from './persist/share';
+import { ShortcutsDialog, useHelpKey } from './ui/Header';
+import { toast, Toaster } from './ui/Toast';
 
 /**
  * Shell: one lab per category. All stay mounted (hidden when inactive) so switching
@@ -32,7 +35,27 @@ export default function App({ initial }: { initial: LabState }) {
 
   useEffect(() => { void save('lab', { category }); }, [category]);
 
-  const onSelect = (c: Category, id: string) => { setCategory(c); setSelected((s) => ({ ...s, [c]: id })); };
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const openHelp = useCallback(() => setHelpOpen(true), []);
+  useHelpKey(openHelp);
+  useEffect(() => { document.body.classList.toggle('menu-open', menuOpen); }, [menuOpen]);
+
+  const onSelect = (c: Category, id: string) => { setCategory(c); setSelected((s) => ({ ...s, [c]: id })); setMenuOpen(false); };
+
+  const share = async () => {
+    try {
+      const { url, customDropped } = await buildShareLink(category);
+      try {
+        await navigator.clipboard.writeText(url);
+        toast(customDropped ? 'Link copied. Your custom input was too big for a link, so it opens with a generated one.' : 'Link copied: it opens this lab at this step.');
+      } catch {
+        window.prompt('Copy this link:', url);
+      }
+    } catch {
+      toast('Could not make a link in this browser.');
+    }
+  };
 
   const resetLab = async () => {
     if (!window.confirm('Clear your saved custom inputs, settings and benchmark results?')) return;
@@ -43,14 +66,21 @@ export default function App({ initial }: { initial: LabState }) {
 
   const sidebar = <Sidebar category={category} selected={selected} onSelect={onSelect} />;
   const headerActions = (
-    <span className="header-actions">
-      <span className="note">{initial.persistent ? 'Your work is saved in this browser' : 'Not saved: browser storage is off'}</span>
-      {initial.persistent && <button onClick={() => void resetLab()}>Clear saved data</button>}
-    </span>
+    <>
+      <button className="menu-toggle" aria-expanded={menuOpen} onClick={() => setMenuOpen((m) => !m)}>{menuOpen ? '✕ Close' : '☰ Algorithms'}</button>
+      <span className="header-actions">
+        <button onClick={() => void share()} title="Copy a link to this lab, its input and the current step">🔗 Share link</button>
+        <button onClick={openHelp} title="Keyboard shortcuts (?)">⌨ Shortcuts</button>
+        <span className="note saved-note">{initial.persistent ? 'Saved in this browser' : 'Not saved: browser storage is off'}</span>
+        {initial.persistent && <button className="quiet" onClick={() => void resetLab()}>Clear saved data</button>}
+      </span>
+    </>
   );
 
   return (
     <>
+      <ShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <Toaster />
       <div hidden={category !== 'sorting'}>
         <SortingLab initial={initial} active={category === 'sorting'} algorithmId={selected.sorting} sidebar={sidebar} headerActions={headerActions} />
       </div>

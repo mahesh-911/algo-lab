@@ -41,16 +41,21 @@ function run<T>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest 
   }));
 }
 
+/** The latest value seen for each key (loaded or saved this session), so a share link can be built synchronously. */
+const latest = new Map<string, unknown>();
+export const peek = (key: string): unknown => latest.get(key);
+
 export const storageAvailable = async (): Promise<boolean> => (await openDb()) !== null;
-export const load = <T>(key: string) => run<T>('readonly', (s) => s.get(key));
-export const save = (key: string, value: unknown) => run<void>('readwrite', (s) => { s.put(value, key); });
-export const clearAll = () => run<void>('readwrite', (s) => { s.clear(); });
+export const load = async <T>(key: string) => { const v = await run<T>('readonly', (s) => s.get(key)); if (v !== undefined && !latest.has(key)) latest.set(key, v); return v; };
+export const save = (key: string, value: unknown) => { latest.set(key, value); return run<void>('readwrite', (s) => { s.put(value, key); }); };
+export const clearAll = () => { latest.clear(); return run<void>('readwrite', (s) => { s.clear(); }); };
 
 // ---- Throttled saving: at most one write per key per `delay`, with the latest value. ----
 
 const pending = new Map<string, { value: unknown; timer: ReturnType<typeof setTimeout> }>();
 
 export function saveSoon(key: string, value: unknown, delay = 500): void {
+  latest.set(key, value);
   const p = pending.get(key);
   if (p) { p.value = value; return; }
   const timer = setTimeout(() => { const cur = pending.get(key); pending.delete(key); if (cur) void save(key, cur.value); }, delay);

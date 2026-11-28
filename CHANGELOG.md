@@ -24,6 +24,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are tags on `m
 - Divide and conquer: Karatsuba, Strassen and closest pair, each with a recursion tree, a picture of
   the current call, pseudocode and an in-browser benchmark that reports crossover sizes. Merge and
   quick sort gain a recursion-tree view. Cheat sheet, growth measurements and quiz cover them (#9).
+- UI polish: keyboard shortcuts in every lab (Space, arrows, Shift+arrows, Home/End, `[` `]`,
+  `?` for help); **Share link** encodes the current lab, settings, input and step in the URL;
+  a sidebar with collapsible sections and a filter; a phone layout with a slide-out menu; a logo,
+  favicon and page metadata (#13).
 
 ### Fixed
 
