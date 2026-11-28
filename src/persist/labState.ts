@@ -224,36 +224,41 @@ export const DEFAULT_BENCH: BenchSaved = { source: 'generated', sizes: '1000, 10
 const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x);
 
 /** Load everything, discarding anything stale or malformed (e.g. an algorithm that no longer exists). */
-export async function loadLab(): Promise<LabState> {
+/**
+ * Loads every lab's saved state. `overrides` replaces stored values key by key (a shared link):
+ * they go through exactly the same validation, so a bad link can't put a lab in a broken state.
+ */
+export async function loadLab(overrides?: ReadonlyMap<string, unknown>): Promise<LabState> {
+  const get = <T,>(key: string): Promise<T | undefined> => (overrides?.has(key) ? Promise.resolve(overrides.get(key) as T | undefined) : load<T>(key));
   const [persistent, s, c, p, b, lab, gs, gc, gp, ds, dc, dpb, ts, tc, tp, us, uc, up, rs, ss, sc, sp, es, ec, dcs, dcu, dp2, qs] = await Promise.all([
     storageAvailable(),
-    load<Partial<Settings>>('settings'),
-    load<CustomInput>('custom'),
-    load<Playback>('playback'),
-    load<BenchSaved>('bench'),
-    load<{ category?: unknown }>('lab'),
-    load<Partial<GraphSettings>>('graph-settings'),
-    load<GraphCustomInput>('graph-custom'),
-    load<Playback>('graph-playback'),
-    load<Partial<DPSettings>>('dp-settings'),
-    load<DPCustomByKind>('dp-custom'),
-    load<Playback>('dp-playback'),
-    load<Partial<TreeSettings>>('tree-settings'),
-    load<TreeCustomInput>('tree-custom'),
-    load<Playback>('tree-playback'),
-    load<Partial<DSUSettings>>('dsu-settings'),
-    load<DSUCustomInput>('dsu-custom'),
-    load<Playback>('dsu-playback'),
-    load<Partial<ReferenceSettings>>('reference-settings'),
-    load<Partial<SearchSettings>>('search-settings'),
-    load<SearchCustom>('search-custom'),
-    load<Playback>('search-playback'),
-    load<Partial<EngineSettings>>('engine-settings'),
-    load<string>('engine-corpus'),
-    load<Partial<DCSettings>>('dc-settings'),
-    load<DCCustom>('dc-custom'),
-    load<Playback>('dc-playback'),
-    load<QuizStats>('quiz-stats'),
+    get<Partial<Settings>>('settings'),
+    get<CustomInput>('custom'),
+    get<Playback>('playback'),
+    get<BenchSaved>('bench'),
+    get<{ category?: unknown }>('lab'),
+    get<Partial<GraphSettings>>('graph-settings'),
+    get<GraphCustomInput>('graph-custom'),
+    get<Playback>('graph-playback'),
+    get<Partial<DPSettings>>('dp-settings'),
+    get<DPCustomByKind>('dp-custom'),
+    get<Playback>('dp-playback'),
+    get<Partial<TreeSettings>>('tree-settings'),
+    get<TreeCustomInput>('tree-custom'),
+    get<Playback>('tree-playback'),
+    get<Partial<DSUSettings>>('dsu-settings'),
+    get<DSUCustomInput>('dsu-custom'),
+    get<Playback>('dsu-playback'),
+    get<Partial<ReferenceSettings>>('reference-settings'),
+    get<Partial<SearchSettings>>('search-settings'),
+    get<SearchCustom>('search-custom'),
+    get<Playback>('search-playback'),
+    get<Partial<EngineSettings>>('engine-settings'),
+    get<string>('engine-corpus'),
+    get<Partial<DCSettings>>('dc-settings'),
+    get<DCCustom>('dc-custom'),
+    get<Playback>('dc-playback'),
+    get<QuizStats>('quiz-stats'),
   ]);
 
   const custom = c && c.values instanceof Float64Array && isInt(c.version) ? c : null;
